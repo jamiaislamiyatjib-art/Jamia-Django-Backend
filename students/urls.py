@@ -20,6 +20,7 @@ from .views import (
     StudentViewSet,
     StudentResultView,
     StudentAdmitCardView,
+    # PrintMarksheet,
     PrintMarksheet,
     MeritList,
     # SummaryReport,
