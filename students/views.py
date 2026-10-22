@@ -1843,12 +1843,631 @@ from rest_framework import viewsets, filters
 from django_filters.rest_framework import DjangoFilterBackend
 
 
+# class StudentViewSet(viewsets.ModelViewSet):
+
+#     queryset = Student.objects.select_related("center").all()
+
+#     serializer_class = StudentSerializer
+
+#     pagination_class = StandardResultsSetPagination
+
+#     filter_backends = [
+#         DjangoFilterBackend,
+#         filters.SearchFilter,
+#     ]
+
+#     filterset_fields = [
+#         "session",
+#         "student_class",
+#     ]
+
+#     search_fields = [
+#         "student_name",
+#         "student_id",
+#         "roll_no",
+#         "enroll_no",
+#         "father_husband_name",
+#         "student_class",
+#         "session",
+#         "medium",
+#         "city",
+#         "place",
+#         "center__center_name",
+#     ]
+
+#     # =========================================================
+#     # GET QUERYSET
+#     # =========================================================
+
+#     def get_queryset(self):
+
+#         # -----------------------------------------------------
+#         # SWAGGER
+#         # -----------------------------------------------------
+
+#         if getattr(self, "swagger_fake_view", False):
+#             return Student.objects.none()
+
+#         # -----------------------------------------------------
+#         # USER
+#         # -----------------------------------------------------
+
+#         user = self.request.user
+
+#         if not user.is_authenticated:
+#             return Student.objects.none()
+
+#         # -----------------------------------------------------
+#         # BASE QUERYSET
+#         # -----------------------------------------------------
+
+#         queryset = (
+#             Student.objects
+#             .select_related("center")
+#             .all()
+#         )
+
+#         # =====================================================
+#         # STAFF RESTRICTION
+#         # =====================================================
+
+#         if getattr(user, "role", None) == "staff":
+
+#             center = getattr(user, "center", None)
+
+#             if not center:
+#                 return Student.objects.none()
+
+#             queryset = queryset.filter(
+#                 center=center
+#             )
+
+#         # =====================================================
+#         # QUERY PARAMETERS
+#         # =====================================================
+
+#         session = (
+#             self.request.query_params
+#             .get("session")
+#         )
+
+#         student_class = (
+#             self.request.query_params
+#             .get("student_class")
+#         )
+
+#         center_id = (
+#             self.request.query_params
+#             .get("center_id")
+#         )
+
+#         search = (
+#             self.request.query_params
+#             .get("search")
+#         )
+
+#         student_id = (
+#             self.request.query_params
+#             .get("student_id")
+#         )
+
+#         # =====================================================
+#         # EXACT STUDENT ID
+#         # =====================================================
+
+#         if student_id:
+
+#             queryset = queryset.filter(
+#                 student_id__iexact=student_id.strip()
+#             )
+
+#         # =====================================================
+#         # NORMALIZE SEARCH
+#         # =====================================================
+
+#         search = search.strip() if search else ""
+
+#         if (
+#             student_class
+#             and student_class != "ALL"
+#         ):
+
+#             normalized_space = (
+#                 student_class
+#                 .replace("_", " ")
+#                 .strip()
+#                 .upper()
+#             )
+
+#             normalized_underscore = (
+#                 student_class
+#                 .replace(" ", "_")
+#                 .strip()
+#                 .upper()
+#             )
+
+#             queryset = queryset.filter(
+#                 Q(
+#                     student_class__iexact=
+#                     normalized_space
+#                 )
+#                 |
+#                 Q(
+#                     student_class__iexact=
+#                     normalized_underscore
+#                 )
+#             )
+
+#         # =====================================================
+#         # CENTER FILTER
+#         # =====================================================
+
+#         if (
+#             center_id
+#             and center_id != "ALL"
+#         ):
+
+#             queryset = queryset.filter(
+#                 center__center_id=center_id
+#             )
+
+       
+#         if search:
+
+#             words = search.split()
+
+#             session_words = []
+
+#             for word in words:
+
+#                 clean_word = word.strip()
+
+#                 if clean_word.isdigit():
+
+#                     # Session is normally a 4 digit year.
+#                     if len(clean_word) == 4:
+
+#                         session_words.append(
+#                             clean_word
+#                         )
+
+#             # =================================================
+#             # SESSION PRIORITY
+#             # =================================================
+
+#             if session_words:
+
+#                 search_session = session_words[0]
+
+#                 queryset = queryset.filter(
+#                     session__iexact=search_session
+#                 )
+
+#             else:
+
+#                 pass
+
+#             # =================================================
+#             # GLOBAL WORD SEARCH
+#             # =================================================
+
+#             for word in words:
+
+#                 word = word.strip()
+
+#                 if not word:
+#                     continue
+
+
+#                 if (
+#                     word.isdigit()
+#                     and len(word) == 4
+#                 ):
+#                     continue
+
+#                 # ---------------------------------------------
+#                 # EVERY WORD MUST MATCH SOME FIELD
+#                 # ---------------------------------------------
+
+#                 queryset = queryset.filter(
+
+#                     Q(
+#                         student_id__iexact=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         enroll_no__iexact=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         roll_no__iexact=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         student_name__iexact=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         father_husband_name__iexact=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         student_class__iexact=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         gender__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         medium__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         city__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         place__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         center__center_name__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         center__center_id__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         phone_no__iexact=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         result__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         grand_total__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         division__icontains=word
+#                     )
+
+#                     |
+
+#                     Q(
+#                         avg_percentage__icontains=word
+#                     )
+
+#                 )
+
+    
+#         else:
+
+#             if session:
+
+#                 queryset = queryset.filter(
+#                     session=session
+#                 )
+
+#         # =====================================================
+#         # FINAL ORDER
+#         # =====================================================
+
+#         return queryset.order_by("-id")
+    
+# from django.db import transaction
+# from django.db.models import Q, Value
+# from django.db.models.functions import Replace, Upper, Trim
+
+# from rest_framework import viewsets, filters, status
+# from rest_framework.decorators import action
+# from rest_framework.response import Response
+
+# from django_filters.rest_framework import DjangoFilterBackend
+
+# # Keep your existing project-specific imports for:
+# # Student, StudentSerializer, StandardResultsSetPagination,
+# # CLASS_PROMOTION_MAP, normalize_class_name, normalize_enroll_no
+
+
+# class StudentViewSet(viewsets.ModelViewSet):
+
+#     queryset = Student.objects.select_related("center").all()
+#     serializer_class = StudentSerializer
+#     pagination_class = StandardResultsSetPagination
+
+#     filter_backends = [
+#         DjangoFilterBackend,
+#         filters.SearchFilter,
+#     ]
+
+#     filterset_fields = [
+#         "session",
+#         "student_class",
+#     ]
+
+#     search_fields = [
+#         "student_name",
+#         "student_id",
+#         "roll_no",
+#         "enroll_no",
+#         "father_husband_name",
+#         "student_class",
+#         "session",
+#         "medium",
+#         "city",
+#         "place",
+#         "center__center_name",
+#     ]
+
+#     # =====================================================
+#     # GET QUERYSET
+#     # =====================================================
+
+#     def get_queryset(self):
+
+#         # SWAGGER
+#         if getattr(self, "swagger_fake_view", False):
+#             return Student.objects.none()
+
+#         # AUTHENTICATION
+#         user = self.request.user
+
+#         if not user.is_authenticated:
+#             return Student.objects.none()
+
+#         queryset = Student.objects.select_related("center").all()
+
+#         # =====================================================
+#         # STAFF CENTER RESTRICTION
+#         # =====================================================
+
+#         if getattr(user, "role", None) == "staff":
+
+#             center = getattr(user, "center", None)
+
+#             if not center:
+#                 return Student.objects.none()
+
+#             queryset = queryset.filter(center=center)
+
+#         # =====================================================
+#         # QUERY PARAMETERS
+#         # =====================================================
+
+#         params = self.request.query_params
+
+#         session = params.get("session")
+#         student_class = params.get("student_class")
+#         center_id = params.get("center_id")
+#         search = (params.get("search") or "").strip()
+#         student_id = params.get("student_id")
+
+#         # =====================================================
+#         # EXACT STUDENT ID
+#         # =====================================================
+
+#         if student_id:
+#             queryset = queryset.filter(
+#                 student_id__iexact=student_id.strip()
+#             )
+
+#         # =====================================================
+#         # CLASS FILTER: SPACE / UNDERSCORE COMPATIBILITY
+#         # =====================================================
+
+#         if student_class and student_class.upper() != "ALL":
+
+#             normalized_class = (
+#                 student_class.replace("_", " ")
+#                 .strip()
+#                 .upper()
+#             )
+
+#             underscore_class = normalized_class.replace(" ", "_")
+
+#             queryset = queryset.filter(
+#                 Q(student_class__iexact=normalized_class)
+#                 | Q(student_class__iexact=underscore_class)
+#             )
+
+#         # =====================================================
+#         # CENTER FILTER
+#         # =====================================================
+
+#         if center_id and center_id.upper() != "ALL":
+#             queryset = queryset.filter(
+#                 center__center_id=center_id
+#             )
+
+#         # =====================================================
+#         # SESSION + GLOBAL SEARCH
+#         # =====================================================
+
+#         if search:
+
+#             words = search.split()
+
+#             # Four-digit years are treated as session searches.
+#             session_words = [
+#                 word for word in words
+#                 if word.isdigit() and len(word) == 4
+#             ]
+
+#             if session_words:
+#                 queryset = queryset.filter(
+#                     session__iexact=session_words[0]
+#                 )
+
+#             # Every remaining word must match at least one field.
+#             for word in words:
+
+#                 word = word.strip()
+
+#                 if not word:
+#                     continue
+
+#                 if word.isdigit() and len(word) == 4:
+#                     continue
+
+#                 queryset = queryset.filter(
+#                     Q(student_id__iexact=word)
+#                     | Q(enroll_no__iexact=word)
+#                     | Q(roll_no__iexact=word)
+#                     | Q(student_name__icontains=word)
+#                     | Q(father_husband_name__icontains=word)
+#                     | Q(student_class__icontains=word)
+#                     | Q(gender__icontains=word)
+#                     | Q(medium__icontains=word)
+#                     | Q(city__icontains=word)
+#                     | Q(place__icontains=word)
+#                     | Q(center__center_name__icontains=word)
+#                     | Q(center__center_id__icontains=word)
+#                     | Q(phone_no__icontains=word)
+#                     | Q(result__icontains=word)
+#                     | Q(division__icontains=word)
+#                     | Q(grand_total__icontains=word)
+#                     | Q(avg_percentage__icontains=word)
+#                 )
+
+#         elif session:
+#             queryset = queryset.filter(session=session)
+
+#         # =====================================================
+#         # MARKS FILTER: ADMIN RESULT DETAIL ONLY
+#         #
+#         # Activate with:
+#         # ?marks_entered_only=true
+#         #
+#         # IBTIDAI: paper 1 required
+#         # SANVIYA: papers 1 and 2 required
+#         # ALIYA: papers 1, 2, 3 and 4 required
+#         # =====================================================
+
+#         marks_entered_only = (
+#             params.get("marks_entered_only", "")
+#             .strip()
+#             .lower()
+#             == "true"
+#         )
+
+#         if marks_entered_only:
+
+#             # Normalize class names stored with spaces or underscores.
+#             queryset = queryset.annotate(
+#                 normalized_student_class=Trim(
+#                     Replace(
+#                         Upper("student_class"),
+#                         Value("_"),
+#                         Value(" "),
+#                     )
+#                 )
+#             )
+
+#             queryset = queryset.filter(
+#                 # IBTIDAI: one required paper
+#                 (
+#                     Q(
+#                         normalized_student_class__in=[
+#                             "IBTIDAI SAAL AWWAL",
+#                             "IBTIDAI SAAL DOAM",
+#                         ]
+#                     )
+#                     & Q(paper1__isnull=False)
+#                 )
+
+#                 |
+
+#                 # SANVIYA: two required papers
+#                 (
+#                     Q(
+#                         normalized_student_class__in=[
+#                             "SANVIYA SAAL AWWAL",
+#                             "SANVIYA SAAL DOAM",
+#                         ]
+#                     )
+#                     & Q(paper1__isnull=False)
+#                     & Q(paper2__isnull=False)
+#                 )
+
+#                 |
+
+#                 # ALIYA: four required papers
+#                 (
+#                     Q(
+#                         normalized_student_class__in=[
+#                             "ALIYA SAAL AWWAL",
+#                             "ALIYA SAAL DOAM",
+#                         ]
+#                     )
+#                     & Q(paper1__isnull=False)
+#                     & Q(paper2__isnull=False)
+#                     & Q(paper3__isnull=False)
+#                     & Q(paper4__isnull=False)
+#                 )
+#             )
+            
+            
+
+#         # =====================================================
+#         # FINAL ORDER
+#         # =====================================================
+
+#         return queryset.order_by("-id")
+
+
+from django.db import transaction
+from django.db.models import Q, Value, Case, When, IntegerField
+from django.db.models.functions import Replace, Upper, Trim
+
+from rest_framework import viewsets, filters, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from django_filters.rest_framework import DjangoFilterBackend
+
+# Keep your existing project-specific imports for:
+# Student, StudentSerializer, StandardResultsSetPagination,
+# CLASS_PROMOTION_MAP, normalize_class_name, normalize_enroll_no
+
+
 class StudentViewSet(viewsets.ModelViewSet):
 
     queryset = Student.objects.select_related("center").all()
-
     serializer_class = StudentSerializer
-
     pagination_class = StandardResultsSetPagination
 
     filter_backends = [
@@ -1875,40 +2494,26 @@ class StudentViewSet(viewsets.ModelViewSet):
         "center__center_name",
     ]
 
-    # =========================================================
+    # =====================================================
     # GET QUERYSET
-    # =========================================================
+    # =====================================================
 
     def get_queryset(self):
 
-        # -----------------------------------------------------
         # SWAGGER
-        # -----------------------------------------------------
-
         if getattr(self, "swagger_fake_view", False):
             return Student.objects.none()
 
-        # -----------------------------------------------------
-        # USER
-        # -----------------------------------------------------
-
+        # AUTHENTICATION
         user = self.request.user
 
         if not user.is_authenticated:
             return Student.objects.none()
 
-        # -----------------------------------------------------
-        # BASE QUERYSET
-        # -----------------------------------------------------
-
-        queryset = (
-            Student.objects
-            .select_related("center")
-            .all()
-        )
+        queryset = Student.objects.select_related("center").all()
 
         # =====================================================
-        # STAFF RESTRICTION
+        # STAFF CENTER RESTRICTION
         # =====================================================
 
         if getattr(user, "role", None) == "staff":
@@ -1918,205 +2523,82 @@ class StudentViewSet(viewsets.ModelViewSet):
             if not center:
                 return Student.objects.none()
 
-            queryset = queryset.filter(
-                center=center
-            )
+            queryset = queryset.filter(center=center)
 
         # =====================================================
         # QUERY PARAMETERS
         # =====================================================
 
-        session = (
-            self.request.query_params
-            .get("session")
-        )
+        params = self.request.query_params
 
-        student_class = (
-            self.request.query_params
-            .get("student_class")
-        )
-
-        center_id = (
-            self.request.query_params
-            .get("center_id")
-        )
-
-        search = (
-            self.request.query_params
-            .get("search")
-        )
-
-        student_id = (
-            self.request.query_params
-            .get("student_id")
-        )
+        session = (params.get("session") or "").strip()
+        student_class = (params.get("student_class") or "").strip()
+        center_id = (params.get("center_id") or "").strip()
+        search = (params.get("search") or "").strip()
+        student_id = (params.get("student_id") or "").strip()
 
         # =====================================================
         # EXACT STUDENT ID
         # =====================================================
 
         if student_id:
-
             queryset = queryset.filter(
-                student_id__iexact=student_id.strip()
+                student_id__iexact=student_id
             )
 
         # =====================================================
-        # NORMALIZE SEARCH
+        # CLASS FILTER: SPACE / UNDERSCORE COMPATIBILITY
         # =====================================================
 
-        search = search.strip() if search else ""
+        if student_class and student_class.upper() != "ALL":
 
-        # =====================================================
-        # CLASS FILTER
-        #
-        # CLASS ALWAYS REMAINS ACTIVE.
-        #
-        # This means:
-        #
-        # search = ahmad
-        # class = ALIYA SAAL AWWAL
-        #
-        # => Ahmad from ALIYA SAAL AWWAL
-        #    across all sessions.
-        # =====================================================
-
-        if (
-            student_class
-            and student_class != "ALL"
-        ):
-
-            normalized_space = (
-                student_class
-                .replace("_", " ")
+            normalized_class = (
+                student_class.replace("_", " ")
                 .strip()
                 .upper()
             )
 
-            normalized_underscore = (
-                student_class
-                .replace(" ", "_")
-                .strip()
-                .upper()
-            )
-
-            queryset = queryset.filter(
-                Q(
-                    student_class__iexact=
-                    normalized_space
+            queryset = queryset.annotate(
+                normalized_student_class=Trim(
+                    Replace(
+                        Upper("student_class"),
+                        Value("_"),
+                        Value(" "),
+                    )
                 )
-                |
-                Q(
-                    student_class__iexact=
-                    normalized_underscore
-                )
+            ).filter(
+                normalized_student_class=normalized_class
             )
 
         # =====================================================
         # CENTER FILTER
         # =====================================================
 
-        if (
-            center_id
-            and center_id != "ALL"
-        ):
-
+        if center_id and center_id.upper() != "ALL":
             queryset = queryset.filter(
                 center__center_id=center_id
             )
 
         # =====================================================
-        # GLOBAL SEARCH
-        #
-        # IMPORTANT:
-        #
-        # The search field is now the GLOBAL SEARCH.
-        #
-        # If search exists:
-        #
-        # 1. Search for session numbers first.
-        # 2. If session is found in search,
-        #    that session gets priority.
-        # 3. Otherwise ignore the session dropdown
-        #    and search across ALL sessions.
+        # SESSION + GLOBAL SEARCH
         # =====================================================
 
         if search:
 
             words = search.split()
 
-            # -------------------------------------------------
-            # FIND SESSION WORDS
-            #
-            # Example:
-            #
-            # "ahmad 2024"
-            #
-            # => session_word = 2024
-            #
-            # "2024"
-            #
-            # => session_word = 2024
-            # -------------------------------------------------
-
-            session_words = []
-
-            for word in words:
-
-                clean_word = word.strip()
-
-                if clean_word.isdigit():
-
-                    # Session is normally a 4 digit year.
-                    if len(clean_word) == 4:
-
-                        session_words.append(
-                            clean_word
-                        )
-
-            # =================================================
-            # SESSION PRIORITY
-            # =================================================
+            # Four-digit years are treated as session searches.
+            session_words = [
+                word for word in words
+                if word.isdigit() and len(word) == 4
+            ]
 
             if session_words:
-
-                # The session mentioned inside the
-                # global search has higher priority
-                # than the SESSION dropdown.
-
-                search_session = session_words[0]
-
                 queryset = queryset.filter(
-                    session__iexact=search_session
+                    session__iexact=session_words[0]
                 )
 
-            else:
-
-                # =================================================
-                # NO SESSION IN SEARCH
-                #
-                # IMPORTANT:
-                #
-                # Ignore the SESSION dropdown.
-                #
-                # This is what allows:
-                #
-                # SEARCH = ahmad
-                #
-                # to return Ahmad from:
-                #
-                # 2024
-                # 2025
-                # 2026
-                # etc.
-                # =================================================
-
-                pass
-
-            # =================================================
-            # GLOBAL WORD SEARCH
-            # =================================================
-
+            # Every remaining word must match at least one field.
             for word in words:
 
                 word = word.strip()
@@ -2124,149 +2606,150 @@ class StudentViewSet(viewsets.ModelViewSet):
                 if not word:
                     continue
 
-                # ---------------------------------------------
-                # If this word is a session, it has already
-                # been handled above.
-                #
-                # We don't need to search all other fields
-                # with the session word.
-                # ---------------------------------------------
-
-                if (
-                    word.isdigit()
-                    and len(word) == 4
-                ):
+                if word.isdigit() and len(word) == 4:
                     continue
 
-                # ---------------------------------------------
-                # EVERY WORD MUST MATCH SOME FIELD
-                # ---------------------------------------------
-
                 queryset = queryset.filter(
-
-                    Q(
-                        student_id__iexact=word
-                    )
-
-                    |
-
-                    Q(
-                        enroll_no__iexact=word
-                    )
-
-                    |
-
-                    Q(
-                        roll_no__iexact=word
-                    )
-
-                    |
-
-                    Q(
-                        student_name__iexact=word
-                    )
-
-                    |
-
-                    Q(
-                        father_husband_name__iexact=word
-                    )
-
-                    |
-
-                    Q(
-                        student_class__iexact=word
-                    )
-
-                    |
-
-                    Q(
-                        gender__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        medium__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        city__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        place__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        center__center_name__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        center__center_id__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        phone_no__iexact=word
-                    )
-
-                    |
-
-                    Q(
-                        result__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        grand_total__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        division__icontains=word
-                    )
-
-                    |
-
-                    Q(
-                        avg_percentage__icontains=word
-                    )
-
+                    Q(student_id__iexact=word)
+                    | Q(enroll_no__iexact=word)
+                    | Q(roll_no__iexact=word)
+                    | Q(student_name__icontains=word)
+                    | Q(father_husband_name__icontains=word)
+                    | Q(student_class__icontains=word)
+                    | Q(gender__icontains=word)
+                    | Q(medium__icontains=word)
+                    | Q(city__icontains=word)
+                    | Q(place__icontains=word)
+                    | Q(center__center_name__icontains=word)
+                    | Q(center__center_id__icontains=word)
+                    | Q(phone_no__icontains=word)
+                    | Q(result__icontains=word)
+                    | Q(division__icontains=word)
+                    | Q(grand_total__icontains=word)
+                    | Q(avg_percentage__icontains=word)
                 )
 
+        elif session:
+            queryset = queryset.filter(session=session)
+
         # =====================================================
-        # NO GLOBAL SEARCH
+        # MARKS FILTER: OPTIONAL
         #
-        # ONLY NOW APPLY SESSION DROPDOWN.
+        # Activate with:
+        # ?marks_entered_only=true
         #
-        # This is critical.
+        # IBTIDAI: paper 1 required
+        # SANVIYA: papers 1 and 2 required
+        # ALIYA: papers 1, 2, 3 and 4 required
         # =====================================================
 
-        else:
+        marks_entered_only = (
+            params.get("marks_entered_only", "")
+            .strip()
+            .lower()
+            == "true"
+        )
 
-            if session:
+        if marks_entered_only:
 
-                queryset = queryset.filter(
-                    session=session
+            queryset = queryset.annotate(
+                normalized_student_class=Trim(
+                    Replace(
+                        Upper("student_class"),
+                        Value("_"),
+                        Value(" "),
+                    )
                 )
+            ).filter(
+                (
+                    Q(
+                        normalized_student_class__in=[
+                            "IBTIDAI SAAL AWWAL",
+                            "IBTIDAI SAAL DOAM",
+                        ]
+                    )
+                    & Q(paper1__isnull=False)
+                )
+                |
+                (
+                    Q(
+                        normalized_student_class__in=[
+                            "SANVIYA SAAL AWWAL",
+                            "SANVIYA SAAL DOAM",
+                        ]
+                    )
+                    & Q(paper1__isnull=False)
+                    & Q(paper2__isnull=False)
+                )
+                |
+                (
+                    Q(
+                        normalized_student_class__in=[
+                            "ALIYA SAAL AWWAL",
+                            "ALIYA SAAL DOAM",
+                        ]
+                    )
+                    & Q(paper1__isnull=False)
+                    & Q(paper2__isnull=False)
+                    & Q(paper3__isnull=False)
+                    & Q(paper4__isnull=False)
+                )
+            )
 
         # =====================================================
-        # FINAL ORDER
+        # CUSTOM CLASS ORDER
+        #
+        # 1. IBTIDAI SAAL AWWAL
+        # 2. IBTIDAI SAAL DOAM
+        # 3. SANVIYA SAAL AWWAL
+        # 4. SANVIYA SAAL DOAM
+        # 5. ALIYA SAAL AWWAL
+        # 6. ALIYA SAAL DOAM
         # =====================================================
 
-        return queryset.order_by("-id")
+        queryset = queryset.annotate(
+            normalized_student_class=Trim(
+                Replace(
+                    Upper("student_class"),
+                    Value("_"),
+                    Value(" "),
+                )
+            )
+        ).annotate(
+            class_order=Case(
+                When(
+                    normalized_student_class="IBTIDAI SAAL AWWAL",
+                    then=Value(1),
+                ),
+                When(
+                    normalized_student_class="IBTIDAI SAAL DOAM",
+                    then=Value(2),
+                ),
+                When(
+                    normalized_student_class="SANVIYA SAAL AWWAL",
+                    then=Value(3),
+                ),
+                When(
+                    normalized_student_class="SANVIYA SAAL DOAM",
+                    then=Value(4),
+                ),
+                When(
+                    normalized_student_class="ALIYA SAAL AWWAL",
+                    then=Value(5),
+                ),
+                When(
+                    normalized_student_class="ALIYA SAAL DOAM",
+                    then=Value(6),
+                ),
+                default=Value(7),
+                output_field=IntegerField(),
+            )
+        )
+
+        # Classes follow the specified order.
+        # Within each class, newest student ID comes first.
+        return queryset.order_by("class_order", "-id")
+
     
     
     

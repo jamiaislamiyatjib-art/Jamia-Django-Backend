@@ -1480,6 +1480,7 @@ class Student(models.Model):
                     2
                 )
 
+                
                 # =============================================
                 # COUNT PAPERS BELOW 40
                 # =============================================
@@ -1490,61 +1491,61 @@ class Student(models.Model):
                     if mark < self.PASS_MARK
                 )
 
-                # =============================================
-                # FAIL
-                #
-                # 2 or more papers below 40
-                # =============================================
-
-                if failed_subjects >= 2:
-
-                    self.result = "Fail"
-
-                    self.division = None
+                normalized_class = self.get_normalized_class()
 
                 # =============================================
-                # SUPPLY
-                #
-                # Exactly one paper below 40
+                # IBTIDAI AWWAL / DOAM
+                # ONLY PASS OR FAIL
                 # =============================================
 
-                elif failed_subjects == 1:
+                if normalized_class in [
+                    "IBTIDAI SAAL AWWAL",
+                    "IBTIDAI SAAL DOAM",
+                ]:
 
-                    self.result = "Supply"
+                    if failed_subjects >= 1:
+                        self.result = "Fail"
+                        self.division = None
 
-                    self.division = None
+                    else:
+                        self.result = "Pass"
+
+                        if self.avg_percentage >= 60:
+                            self.division = "First Division"
+
+                        elif self.avg_percentage >= 50:
+                            self.division = "Second Division"
+
+                        else:
+                            self.division = "Third Division"
 
                 # =============================================
-                # PASS
-                #
-                # Every paper >= 40
+                # OTHER CLASSES
+                # KEEP EXISTING SUPPLY LOGIC
                 # =============================================
 
                 else:
 
-                    self.result = "Pass"
+                    if failed_subjects >= 2:
+                        self.result = "Fail"
+                        self.division = None
 
-                    # =========================================
-                    # DIVISION
-                    # =========================================
-
-                    if self.avg_percentage >= 60:
-
-                        self.division = (
-                            "First Division"
-                        )
-
-                    elif self.avg_percentage >= 50:
-
-                        self.division = (
-                            "Second Division"
-                        )
+                    elif failed_subjects == 1:
+                        self.result = "Supply"
+                        self.division = None
 
                     else:
+                        self.result = "Pass"
 
-                        self.division = (
-                            "Third Division"
-                        )
+                        if self.avg_percentage >= 60:
+                            self.division = "First Division"
+
+                        elif self.avg_percentage >= 50:
+                            self.division = "Second Division"
+
+                        else:
+                            self.division = "Third Division"
+
 
             # =================================================
             # FINAL SAVE

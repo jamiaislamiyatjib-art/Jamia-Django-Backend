@@ -20,15 +20,47 @@ class CourseSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class ExamTimeTableSerializer(serializers.ModelSerializer):
-    # Return center name for display
-    center_name = serializers.SerializerMethodField()
+# class ExamTimeTableSerializer(serializers.ModelSerializer):
+#     # Return center name for display
+#     center_name = serializers.SerializerMethodField()
     
-    # Accept PK for input, allow null for GLOBAL
+#     # Accept PK for input, allow null for GLOBAL
+#     center = serializers.PrimaryKeyRelatedField(
+#         queryset=Center.objects.all(),
+#         allow_null=True,
+#         required=False
+#     )
+
+#     class Meta:
+#         model = ExamTimeTable
+#         fields = [
+#             "id",
+#             "center",
+#             "center_name",
+#             "exam_date",
+#             "time",
+#             "classes",
+#             "paper",
+#             "created_at",
+#         ]
+#         read_only_fields = ["created_at"]
+
+#     def get_center_name(self, obj):
+#         return obj.center.center_name if obj.center else "GLOBAL"
+
+
+class ExamTimeTableSerializer(serializers.ModelSerializer):
+    center_name = serializers.SerializerMethodField()
+
     center = serializers.PrimaryKeyRelatedField(
         queryset=Center.objects.all(),
         allow_null=True,
         required=False
+    )
+
+    exam_date = serializers.DateField(
+        format="%d/%m/%Y",
+        input_formats=["%d/%m/%Y", "%Y-%m-%d"]
     )
 
     class Meta:
