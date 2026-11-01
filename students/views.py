@@ -1,40 +1,84 @@
-
-# Django ORM & DB utilities
-from django.db.models import Q, F, Count, Case, When, Value, CharField, Max
-from django.db.models.functions import Coalesce
-from django.db import transaction
-from .pagination import StudentReportPagination
-from .serializers import ReportRowSerializer
-
-# DRF imports
-from rest_framework import viewsets, filters, status
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.exceptions import ValidationError
-from rest_framework.pagination import PageNumberPagination
-
-# Django Filter
-from django_filters.rest_framework import DjangoFilterBackend
-
-# Utilities
+# =====================================================
+# PYTHON UTILITIES
+# =====================================================
 from datetime import datetime
 import re
-from num2words import num2words
 
-# Local app imports
+
+# =====================================================
+# THIRD-PARTY UTILITIES
+# =====================================================
+from num2words import num2words
+from django_filters.rest_framework import DjangoFilterBackend
+
+
+# =====================================================
+# DJANGO ORM & DB UTILITIES
+# =====================================================
+from django.db import transaction
+from django.db.models import (
+    Q,
+    F,
+    Count,
+    Case,
+    When,
+    Value,
+    CharField,
+    IntegerField,
+    Max,
+)
+from django.db.models.functions import (
+    Coalesce,
+    Trim,
+    Replace,
+    Upper,
+)
+
+
+# =====================================================
+# DJANGO REST FRAMEWORK
+# =====================================================
+from rest_framework import (
+    viewsets,
+    filters,
+    status,
+)
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+
+# =====================================================
+# LOCAL MODELS
+# =====================================================
 from .models import Student
+
+
+# =====================================================
+# LOCAL SERIALIZERS
+# =====================================================
 from .serializers import (
     StudentSerializer,
     StudentResultSerializer,
     AdmitCardSerializer,
     MarksheetSerializer,
     MeritListSerializer,
-    LifafaSerializer
+    LifafaSerializer,
+    ReportRowSerializer,
 )
-from .pagination import MeritPagination, StandardResultsSetPagination
 
+
+# =====================================================
+# LOCAL PAGINATION
+# =====================================================
+from .pagination import (
+    StudentReportPagination,
+    MeritPagination,
+    StandardResultsSetPagination,
+)
 
 # ----------------------------------------
 # CLASS NAME NORMALIZER
@@ -103,2365 +147,26 @@ class StandardResultsSetPagination(PageNumberPagination):
     max_page_size = 10000
 
 
-# class StudentViewSet(viewsets.ModelViewSet):
-#     queryset = Student.objects.select_related("center").all()
-#     serializer_class = StudentSerializer
-#     pagination_class = StandardResultsSetPagination
-#     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
-#     filterset_fields = ['session', 'student_class']
-#     search_fields = [
-#         'student_name', 'student_id', 'roll_no', 'enroll_no', 
-#         'father_husband_name', 'student_class', 'session',
-#         'medium', 'city', 'place', 'center__center_name'
-#     ]
-
-#     # ================= GET QUERYSET =================
-#     def get_queryset(self):
-#         # ⚡ Prevent swagger from crashing
-#         if getattr(self, 'swagger_fake_view', False):
-#             return Student.objects.none()
-
-#         user = self.request.user
-
-#         # ⚡ Anonymous users return empty
-#         if not user.is_authenticated:
-#             return Student.objects.none()
-
-#         # Base queryset
-#         # queryset = Student.objects.all().order_by("id")
-#         queryset = Student.objects.select_related("center").all().order_by("id")
-
-#         # 🔒 Staff restriction
-#         if getattr(user, "role", None) == "staff":
-#             center = getattr(user, "center", None)
-#             if not center:
-#                 return Student.objects.none()
-#             queryset = queryset.filter(center=center)
-        
-
-
-#         # Query param filters
-#         session = self.request.query_params.get("session")
-#         student_class = self.request.query_params.get("student_class")
-#         center_id = self.request.query_params.get("center_id")
-#         search = self.request.query_params.get("search")
-#         student_id = self.request.query_params.get("student_id")
-#         global_search = self.request.query_params.get("global")
-        
-#         # ================= EXACT STUDENT ID FILTER =================
-#         if student_id:
-#             queryset = queryset.filter(
-#                 student_id__iexact=student_id.strip()
-#             )
 
     
-        
-#         # ================= GLOBAL SEARCH BLOCK =================
-#         if search and global_search:
-#             search = search.strip()
-
-#             words = search.split()
-
-#             for word in words:
-#                 queryset = queryset.filter(
-#                     Q(student_id__iexact=word) |
-#                     Q(enroll_no__iexact=word) |
-#                     Q(roll_no__iexact=word) |
-#                     Q(student_name__icontains=word) |
-#                     Q(student_class__icontains=word) |
-#                     Q(father_husband_name__icontains=word) |
-#                     Q(gender__icontains=word) |
-#                     Q(medium__icontains=word) |
-#                     Q(city__icontains=word) |
-#                     Q(place__icontains=word) |
-#                     Q(session__iexact=word) |
-#                     Q(center__center_name__icontains=word) |
-#                     Q(center__center_id__icontains=word) |
-#                     Q(phone_no__icontains=word)
-#                 )
-
-#             return queryset.order_by("-session")
-                    
-#         if session:
-#             queryset = queryset.filter(session=session)
-            
-#         if center_id and center_id != "ALL":
-#             queryset = queryset.filter(center__center_id=center_id)
-
-        
-#         if student_class and student_class != "ALL":
-#             normalized_space = student_class.replace("_", " ").upper()
-#             normalized_underscore = student_class.replace(" ", "_").upper()
-
-#             queryset = queryset.filter(
-#                 Q(student_class__iexact=normalized_space) |
-#                 Q(student_class__iexact=normalized_underscore)
-#             )
-
-    
-#         if search:
-#             search = search.strip()
-
-#             # 🔥 First try full phrase match
-#             full_match = queryset.filter(
-#                 Q(student_name__icontains=search)
-#             )
-
-#             if full_match.exists():
-#                 return full_match.order_by("-id")
-
-#             words = search.strip().split()
-            
-#             for word in words:
-#                 queryset = queryset.filter(
-#                     Q(student_name__icontains=word)
-#                     | Q(student_id__iexact=word)
-#                     | Q(roll_no__iexact=word)
-#                     | Q(enroll_no__icontains=word)
-#                     | Q(father_husband_name__icontains=word)
-#                     | Q(student_class__icontains=word)
-#                     | Q(session__iexact=word)
-#                     | Q(medium__icontains=word)
-#                     | Q(city__icontains=word)
-#                     | Q(place__icontains=word)
-#                     | Q(center__center_name__icontains=word)
-#                     | Q(center__center_id__icontains=word)
-#                     | Q(gender__iexact=word)
-#                     | Q(phone_no__icontains=word)
-#                     | Q(result__icontains=word)
-#                     | Q(grand_total__icontains=word)
-#                     | Q(division__icontains=word)
-#                     | Q(avg_percentage__icontains=word)
-#                 )
-                
-#         return queryset.order_by("-id")
-    
-# from django.db.models import Q
-# from rest_framework import viewsets, filters
-# from django_filters.rest_framework import DjangoFilterBackend
-
-# class StudentViewSet(viewsets.ModelViewSet):
-
-#     queryset = Student.objects.select_related("center").all()
-#     serializer_class = StudentSerializer
-#     pagination_class = StandardResultsSetPagination
-
-#     filter_backends = [
-#         DjangoFilterBackend,
-#         filters.SearchFilter,
-#     ]
-
-#     filterset_fields = [
-#         "session",
-#         "student_class",
-#     ]
-
-#     search_fields = [
-#         "student_name",
-#         "student_id",
-#         "roll_no",
-#         "enroll_no",
-#         "father_husband_name",
-#         "student_class",
-#         "session",
-#         "medium",
-#         "city",
-#         "place",
-#         "center__center_name",
-#     ]
-
-#     def get_queryset(self):
-
-#         # =================================================
-#         # SWAGGER
-#         # =================================================
-#         if getattr(self, "swagger_fake_view", False):
-#             return Student.objects.none()
-
-#         # =================================================
-#         # USER
-#         # =================================================
-#         user = self.request.user
-
-#         if not user.is_authenticated:
-#             return Student.objects.none()
-
-#         # =================================================
-#         # BASE QUERYSET
-#         # =================================================
-#         queryset = (
-#             Student.objects
-#             .select_related("center")
-#             .all()
-#         )
-
-#         # =================================================
-#         # STAFF RESTRICTION
-#         # =================================================
-#         if getattr(user, "role", None) == "staff":
-
-#             center = getattr(user, "center", None)
-
-#             if not center:
-#                 return Student.objects.none()
-
-#             queryset = queryset.filter(
-#                 center=center
-#             )
-
-#         # =================================================
-#         # QUERY PARAMETERS
-#         # =================================================
-#         session = self.request.query_params.get(
-#             "session"
-#         )
-
-#         student_class = self.request.query_params.get(
-#             "student_class"
-#         )
-
-#         center_id = self.request.query_params.get(
-#             "center_id"
-#         )
-
-#         search = self.request.query_params.get(
-#             "search"
-#         )
-
-#         student_id = self.request.query_params.get(
-#             "student_id"
-#         )
-
-#         # =================================================
-#         # EXACT STUDENT ID
-#         # =================================================
-#         if student_id:
-
-#             student_id = student_id.strip()
-
-#             if student_id:
-
-#                 queryset = queryset.filter(
-#                     student_id__iexact=student_id
-#                 )
-
-#         # =================================================
-#         # SESSION FILTER
-#         # =================================================
-#         if session:
-
-#             session = session.strip()
-
-#             if session and session != "ALL":
-
-#                 queryset = queryset.filter(
-#                     session__iexact=session
-#                 )
-
-#         # =================================================
-#         # CENTER FILTER
-#         # =================================================
-#         if center_id:
-
-#             center_id = center_id.strip()
-
-#             if center_id and center_id != "ALL":
-
-#                 queryset = queryset.filter(
-#                     center__center_id__iexact=center_id
-#                 )
-
-#         # =================================================
-#         # CLASS FILTER
-#         # =================================================
-#         if student_class:
-
-#             student_class = student_class.strip()
-
-#             if student_class and student_class != "ALL":
-
-#                 # Support both:
-#                 #
-#                 # IBTIDAI SAAL AWWAL
-#                 #
-#                 # and
-#                 #
-#                 # IBTIDAI_SAAL_AWWAL
-#                 #
-#                 normalized_space = (
-#                     student_class
-#                     .replace("_", " ")
-#                     .strip()
-#                     .upper()
-#                 )
-
-#                 normalized_underscore = (
-#                     student_class
-#                     .replace(" ", "_")
-#                     .strip()
-#                     .upper()
-#                 )
-
-#                 queryset = queryset.filter(
-#                     Q(
-#                         student_class__iexact=
-#                         normalized_space
-#                     )
-#                     |
-#                     Q(
-#                         student_class__iexact=
-#                         normalized_underscore
-#                     )
-#                 )
-
-#         # =================================================
-#         # GLOBAL SEARCH
-#         # =================================================
-#         if search:
-
-#             search = search.strip()
-
-#             if search:
-
-#                 words = search.split()
-
-#                 # -----------------------------------------
-#                 # IMPORTANT
-#                 #
-#                 # Each word must match AT LEAST ONE FIELD.
-#                 #
-#                 # Example:
-#                 #
-#                 # "ahmad 2026"
-#                 #
-#                 # Word 1:
-#                 # ahmad -> student_name
-#                 #
-#                 # Word 2:
-#                 # 2026 -> session
-#                 #
-#                 # Result:
-#                 # students matching BOTH conditions.
-#                 # -----------------------------------------
-
-#                 for word in words:
-
-#                     word = word.strip()
-
-#                     if not word:
-#                         continue
-
-#                     queryset = queryset.filter(
-
-#                         Q(
-#                             student_name__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             student_id__iexact=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             roll_no__iexact=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             enroll_no__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             father_husband_name__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             student_class__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             session__iexact=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             medium__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             city__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             place__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             center__center_name__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             center__center_id__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             gender__iexact=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             phone_no__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             result__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             division__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             grand_total__icontains=word
-#                         )
-
-#                         |
-
-#                         Q(
-#                             avg_percentage__icontains=word
-#                         )
-#                     )
-
-#         # =================================================
-#         # FINAL ORDER
-#         # =================================================
-#         return queryset.order_by("-id")
-
-
-# from django.db.models import Q
-# from rest_framework import viewsets
-# from django_filters.rest_framework import DjangoFilterBackend
-
-
-# class StudentViewSet(viewsets.ModelViewSet):
-
-#     queryset = Student.objects.select_related("center").all()
-
-#     serializer_class = StudentSerializer
-
-#     pagination_class = StandardResultsSetPagination
-
-#     # We handle search manually.
-#     # Do not use DRF SearchFilter for this.
-#     filter_backends = [
-#         DjangoFilterBackend,
-#     ]
-
-#     filterset_fields = [
-#         "session",
-#         "student_class",
-#     ]
-
-#     # =========================================================
-#     # GET QUERYSET
-#     # =========================================================
-
-#     def get_queryset(self):
-
-#         # =====================================================
-#         # SWAGGER
-#         # =====================================================
-
-#         if getattr(self, "swagger_fake_view", False):
-#             return Student.objects.none()
-
-#         # =====================================================
-#         # USER
-#         # =====================================================
-
-#         user = self.request.user
-
-#         if not user.is_authenticated:
-#             return Student.objects.none()
-
-#         # =====================================================
-#         # BASE QUERYSET
-#         # =====================================================
-
-#         queryset = (
-#             Student.objects
-#             .select_related("center")
-#             .all()
-#         )
-
-#         # =====================================================
-#         # STAFF RESTRICTION
-#         # =====================================================
-
-#         if getattr(user, "role", None) == "staff":
-
-#             center = getattr(user, "center", None)
-
-#             if not center:
-#                 return Student.objects.none()
-
-#             queryset = queryset.filter(
-#                 center=center
-#             )
-
-#         # =====================================================
-#         # QUERY PARAMETERS
-#         # =====================================================
-
-#         session = self.request.query_params.get(
-#             "session"
-#         )
-
-#         student_class = self.request.query_params.get(
-#             "student_class"
-#         )
-
-#         center_id = self.request.query_params.get(
-#             "center_id"
-#         )
-
-#         search = self.request.query_params.get(
-#             "search"
-#         )
-
-#         student_id = self.request.query_params.get(
-#             "student_id"
-#         )
-
-#         # =====================================================
-#         # CLEAN VALUES
-#         # =====================================================
-
-#         session = session.strip() if session else ""
-
-#         student_class = (
-#             student_class.strip()
-#             if student_class
-#             else ""
-#         )
-
-#         center_id = (
-#             center_id.strip()
-#             if center_id
-#             else ""
-#         )
-
-#         search = (
-#             search.strip()
-#             if search
-#             else ""
-#         )
-
-#         student_id = (
-#             student_id.strip()
-#             if student_id
-#             else ""
-#         )
-
-#         # =====================================================
-#         # EXACT STUDENT ID
-#         # =====================================================
-
-#         if student_id:
-
-#             queryset = queryset.filter(
-#                 student_id__iexact=student_id
-#             )
-
-#         # =====================================================
-#         # CLASS FILTER
-#         # =====================================================
-#         #
-#         # CLASS MUST WORK WITH GLOBAL SEARCH.
-#         #
-#         # Example:
-#         #
-#         # search = ahmad
-#         # class = IBTIDAI SAAL AWWAL
-#         #
-#         # Result:
-#         #
-#         # All Ahmad from ALL sessions
-#         # BUT only IBTIDAI SAAL AWWAL.
-#         #
-#         # =====================================================
-
-#         class_is_selected = (
-#             student_class
-#             and student_class.upper() != "ALL"
-#         )
-
-#         if class_is_selected:
-
-#             normalized_space = (
-#                 student_class
-#                 .replace("_", " ")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             normalized_underscore = (
-#                 student_class
-#                 .replace(" ", "_")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             queryset = queryset.filter(
-#                 Q(
-#                     student_class__iexact=
-#                     normalized_space
-#                 )
-#                 |
-#                 Q(
-#                     student_class__iexact=
-#                     normalized_underscore
-#                 )
-#             )
-
-#         # =====================================================
-#         # CENTER FILTER
-#         # =====================================================
-#         #
-#         # Center also works together with global search.
-#         #
-#         # =====================================================
-
-#         if center_id and center_id.upper() != "ALL":
-
-#             queryset = queryset.filter(
-#                 center__center_id__iexact=center_id
-#             )
-
-#         # =====================================================
-#         # GLOBAL SEARCH
-#         # =====================================================
-#         #
-#         # IMPORTANT:
-#         #
-#         # When search exists:
-#         #
-#         # SESSION IS NOT APPLIED.
-#         #
-#         # CLASS IS ALREADY APPLIED ABOVE.
-#         #
-#         # CENTER IS ALREADY APPLIED ABOVE.
-#         #
-#         # Therefore:
-#         #
-#         # search=ahmad
-#         # class=IBTIDAI_SAAL_AWWAL
-#         #
-#         # searches ALL SESSIONS inside that class.
-#         #
-#         # =====================================================
-
-#         if search:
-
-#             words = search.split()
-
-#             for word in words:
-
-#                 word = word.strip()
-
-#                 if not word:
-#                     continue
-
-#                 queryset = queryset.filter(
-
-#                     Q(
-#                         student_id__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         roll_no__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         enroll_no__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         student_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         father_husband_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         student_class__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         session__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         medium__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         city__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         place__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         center__center_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         center__center_id__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         gender__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         phone_no__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         result__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         grand_total__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         division__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         avg_percentage__icontains=word
-#                     )
-#                 )
-
-#             # =================================================
-#             # IMPORTANT
-#             # =================================================
-#             #
-#             # DO NOT APPLY SESSION HERE.
-#             #
-#             # Search is global across sessions.
-#             #
-#             return queryset.order_by("-id")
-
-#         # =====================================================
-#         # NORMAL SESSION FILTER
-#         # =====================================================
-#         #
-#         # Session is used ONLY when there is no search.
-#         #
-#         # =====================================================
-
-#         if session and session.upper() != "ALL":
-
-#             queryset = queryset.filter(
-#                 session__iexact=session
-#             )
-
-#         # =====================================================
-#         # FINAL
-#         # =====================================================
-
-#         return queryset.order_by("-id")
-    
-    
-    
-    
-    
-# from django.db.models import Q
-
-# from rest_framework import viewsets, filters
-# from django_filters.rest_framework import DjangoFilterBackend
-
-# from .models import Student
-# from .serializers import StudentSerializer
-
-
-# class StudentViewSet(viewsets.ModelViewSet):
-
-#     queryset = (
-#         Student.objects
-#         .select_related("center")
-#         .all()
-#     )
-
-#     serializer_class = StudentSerializer
-
-#     pagination_class = StandardResultsSetPagination
-
-#     filter_backends = [
-#         DjangoFilterBackend,
-#         filters.SearchFilter,
-#     ]
-
-#     filterset_fields = [
-#         "session",
-#         "student_class",
-#     ]
-
-#     search_fields = [
-#         "student_name",
-#         "student_id",
-#         "roll_no",
-#         "enroll_no",
-#         "father_husband_name",
-#         "student_class",
-#         "session",
-#         "medium",
-#         "city",
-#         "place",
-#         "center__center_name",
-#     ]
-
-#     # ============================================================
-#     # GET QUERYSET
-#     # ============================================================
-
-#     def get_queryset(self):
-
-#         # --------------------------------------------------------
-#         # Swagger
-#         # --------------------------------------------------------
-
-#         if getattr(
-#             self,
-#             "swagger_fake_view",
-#             False
-#         ):
-
-#             return Student.objects.none()
-
-#         user = self.request.user
-
-#         # --------------------------------------------------------
-#         # Anonymous users
-#         # --------------------------------------------------------
-
-#         if not user.is_authenticated:
-
-#             return Student.objects.none()
-
-#         # --------------------------------------------------------
-#         # Base queryset
-#         # --------------------------------------------------------
-
-#         queryset = (
-#             Student.objects
-#             .select_related("center")
-#             .all()
-#             .order_by("-id")
-#         )
-
-#         # --------------------------------------------------------
-#         # Staff restriction
-#         # --------------------------------------------------------
-
-#         if getattr(
-#             user,
-#             "role",
-#             None
-#         ) == "staff":
-
-#             center = getattr(
-#                 user,
-#                 "center",
-#                 None
-#             )
-
-#             if not center:
-
-#                 return Student.objects.none()
-
-#             queryset = queryset.filter(
-#                 center=center
-#             )
-
-#         # ========================================================
-#         # QUERY PARAMETERS
-#         # ========================================================
-
-#         session = self.request.query_params.get(
-#             "session"
-#         )
-
-#         student_class = (
-#             self.request.query_params.get(
-#                 "student_class"
-#             )
-#         )
-
-#         center_id = (
-#             self.request.query_params.get(
-#                 "center_id"
-#             )
-#         )
-
-#         search = (
-#             self.request.query_params.get(
-#                 "search"
-#             )
-#         )
-
-#         student_id = (
-#             self.request.query_params.get(
-#                 "student_id"
-#             )
-#         )
-
-#         global_search = (
-#             self.request.query_params.get(
-#                 "global"
-#             )
-#         )
-
-#         # ========================================================
-#         # EXACT STUDENT ID
-#         # ========================================================
-
-#         if student_id:
-
-#             queryset = queryset.filter(
-#                 student_id__iexact=student_id.strip()
-#             )
-
-#         # ========================================================
-#         # SESSION
-#         # ========================================================
-
-#         if session:
-
-#             queryset = queryset.filter(
-#                 session=session
-#             )
-
-#         # ========================================================
-#         # CENTER
-#         # ========================================================
-
-#         if (
-#             center_id
-#             and center_id != "ALL"
-#         ):
-
-#             queryset = queryset.filter(
-#                 center__center_id=center_id
-#             )
-
-#         # ========================================================
-#         # CLASS
-#         # ========================================================
-
-#         if (
-#             student_class
-#             and student_class != "ALL"
-#         ):
-
-#             normalized_space = (
-#                 student_class
-#                 .replace("_", " ")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             normalized_underscore = (
-#                 student_class
-#                 .replace(" ", "_")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             queryset = queryset.filter(
-
-#                 Q(
-#                     student_class__iexact=
-#                     normalized_space
-#                 )
-
-#                 |
-
-#                 Q(
-#                     student_class__iexact=
-#                     normalized_underscore
-#                 )
-#             )
-
-#         # ========================================================
-#         # GLOBAL SEARCH
-#         # ========================================================
-
-#         if search and global_search:
-
-#             search = search.strip()
-
-#             words = search.split()
-
-#             for word in words:
-
-#                 queryset = queryset.filter(
-
-#                     Q(
-#                         student_id__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         enroll_no__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         roll_no__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         student_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         student_class__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         father_husband_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         gender__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         medium__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         city__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         place__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         session__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         center__center_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         center__center_id__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         phone_no__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         result__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         division__icontains=word
-#                     )
-#                 )
-
-#             return queryset.order_by(
-#                 "-session",
-#                 "-id"
-#             )
-
-#         # ========================================================
-#         # NORMAL SEARCH
-#         # ========================================================
-
-#         if search:
-
-#             search = search.strip()
-
-#             # ----------------------------------------------------
-#             # Full student name match
-#             # ----------------------------------------------------
-
-#             full_match = queryset.filter(
-#                 student_name__icontains=search
-#             )
-
-#             if full_match.exists():
-
-#                 return full_match.order_by(
-#                     "-id"
-#                 )
-
-#             # ----------------------------------------------------
-#             # Word search
-#             # ----------------------------------------------------
-
-#             words = search.split()
-
-#             for word in words:
-
-#                 queryset = queryset.filter(
-
-#                     Q(
-#                         student_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         student_id__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         roll_no__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         enroll_no__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         father_husband_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         student_class__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         session__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         medium__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         city__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         place__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         center__center_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         center__center_id__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         gender__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         phone_no__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         result__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         division__icontains=word
-#                     )
-#                 )
-
-#         # ========================================================
-#         # FINAL QUERYSET
-#         # ========================================================
-
-#         return queryset.order_by("-id")
-
-
-
-# from django.db.models import Q
-
-# from rest_framework import viewsets
-# from django_filters.rest_framework import DjangoFilterBackend
-# from rest_framework import filters
-
-# from .models import Student
-# from .serializers import StudentSerializer
-
-# from .pagination import StandardResultsSetPagination
-
-
-# class StudentViewSet(viewsets.ModelViewSet):
-
-#     # =========================================================
-#     # SERIALIZER
-#     # =========================================================
-
-#     serializer_class = StudentSerializer
-
-#     # =========================================================
-#     # PAGINATION
-#     # =========================================================
-
-#     pagination_class = StandardResultsSetPagination
-
-#     # =========================================================
-#     # FILTERS
-#     # =========================================================
-
-#     filter_backends = [
-#         DjangoFilterBackend,
-#         filters.SearchFilter,
-#     ]
-
-#     filterset_fields = [
-#         "session",
-#         "student_class",
-#     ]
-
-#     search_fields = [
-#         "student_name",
-#         "student_id",
-#         "roll_no",
-#         "enroll_no",
-#         "father_husband_name",
-#         "student_class",
-#         "session",
-#         "medium",
-#         "city",
-#         "place",
-#         "center__center_name",
-#     ]
-
-#     # =========================================================
-#     # QUERYSET
-#     # =========================================================
-
-#     queryset = (
-#         Student.objects
-#         .select_related("center")
-#         .all()
-#     )
-
-#     # =========================================================
-#     # GET QUERYSET
-#     # =========================================================
-
-#     def get_queryset(self):
-
-#         # -----------------------------------------------------
-#         # Swagger
-#         # -----------------------------------------------------
-
-#         if getattr(
-#             self,
-#             "swagger_fake_view",
-#             False
-#         ):
-
-#             return Student.objects.none()
-
-#         # -----------------------------------------------------
-#         # USER
-#         # -----------------------------------------------------
-
-#         user = self.request.user
-
-#         # -----------------------------------------------------
-#         # Anonymous user
-#         # -----------------------------------------------------
-
-#         if not user.is_authenticated:
-
-#             return Student.objects.none()
-
-#         # -----------------------------------------------------
-#         # Base queryset
-#         # -----------------------------------------------------
-
-#         queryset = (
-#             Student.objects
-#             .select_related("center")
-#             .all()
-#             .order_by("id")
-#         )
-
-#         # =====================================================
-#         # STAFF CENTER RESTRICTION
-#         # =====================================================
-
-#         if getattr(
-#             user,
-#             "role",
-#             None
-#         ) == "staff":
-
-#             center = getattr(
-#                 user,
-#                 "center",
-#                 None
-#             )
-
-#             if not center:
-
-#                 return Student.objects.none()
-
-#             queryset = queryset.filter(
-#                 center=center
-#             )
-
-#         # =====================================================
-#         # QUERY PARAMETERS
-#         # =====================================================
-
-#         session = self.request.query_params.get(
-#             "session"
-#         )
-
-#         student_class = (
-#             self.request.query_params.get(
-#                 "student_class"
-#             )
-#         )
-
-#         center_id = (
-#             self.request.query_params.get(
-#                 "center_id"
-#             )
-#         )
-
-#         search = (
-#             self.request.query_params.get(
-#                 "search"
-#             )
-#         )
-
-#         student_id = (
-#             self.request.query_params.get(
-#                 "student_id"
-#             )
-#         )
-
-#         global_search = (
-#             self.request.query_params.get(
-#                 "global"
-#             )
-#         )
-
-#         # =====================================================
-#         # EXACT STUDENT ID
-#         # =====================================================
-
-#         if student_id:
-
-#             queryset = queryset.filter(
-#                 student_id__iexact=student_id.strip()
-#             )
-
-#         # =====================================================
-#         # SESSION
-#         # =====================================================
-
-#         if session:
-
-#             queryset = queryset.filter(
-#                 session=session
-#             )
-
-#         # =====================================================
-#         # CENTER
-#         # =====================================================
-
-#         if center_id and center_id != "ALL":
-
-#             queryset = queryset.filter(
-#                 center__center_id=center_id
-#             )
-
-#         # =====================================================
-#         # CLASS
-#         #
-#         # Supports both:
-#         #
-#         # IBTIDAI SAAL AWWAL
-#         #
-#         # and
-#         #
-#         # IBTIDAI_SAAL_AWWAL
-#         # =====================================================
-
-#         if (
-#             student_class
-#             and student_class != "ALL"
-#         ):
-
-#             normalized_space = (
-#                 student_class
-#                 .replace("_", " ")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             normalized_underscore = (
-#                 student_class
-#                 .replace(" ", "_")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             queryset = queryset.filter(
-#                 Q(
-#                     student_class__iexact=(
-#                         normalized_space
-#                     )
-#                 )
-#                 |
-#                 Q(
-#                     student_class__iexact=(
-#                         normalized_underscore
-#                     )
-#                 )
-#             )
-
-#         # =====================================================
-#         # GLOBAL SEARCH
-#         # =====================================================
-
-#         if search and global_search:
-
-#             search = search.strip()
-
-#             if search:
-
-#                 words = search.split()
-
-#                 for word in words:
-
-#                     queryset = queryset.filter(
-
-#                         Q(
-#                             student_id__iexact=word
-#                         )
-#                         |
-#                         Q(
-#                             enroll_no__iexact=word
-#                         )
-#                         |
-#                         Q(
-#                             roll_no__iexact=word
-#                         )
-#                         |
-#                         Q(
-#                             student_name__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             student_class__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             father_husband_name__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             gender__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             medium__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             city__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             place__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             session__iexact=word
-#                         )
-#                         |
-#                         Q(
-#                             center__center_name__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             center__center_id__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             phone_no__icontains=word
-#                         )
-#                         |
-#                         Q(
-#                             result__iexact=word
-#                         )
-#                         |
-#                         Q(
-#                             division__icontains=word
-#                         )
-#                     )
-
-#             return queryset.order_by("-session", "-id")
-
-#         # =====================================================
-#         # NORMAL SEARCH
-#         # =====================================================
-
-#         if search:
-
-#             search = search.strip()
-
-#             # -------------------------------------------------
-#             # First: exact/full student name phrase
-#             # -------------------------------------------------
-
-#             full_match = queryset.filter(
-#                 student_name__icontains=search
-#             )
-
-#             if full_match.exists():
-
-#                 return full_match.order_by("-id")
-
-#             # -------------------------------------------------
-#             # Multi-word search
-#             # -------------------------------------------------
-
-#             words = search.split()
-
-#             for word in words:
-
-#                 queryset = queryset.filter(
-
-#                     Q(
-#                         student_name__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         student_id__iexact=word
-#                     )
-#                     |
-#                     Q(
-#                         roll_no__iexact=word
-#                     )
-#                     |
-#                     Q(
-#                         enroll_no__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         father_husband_name__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         student_class__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         session__iexact=word
-#                     )
-#                     |
-#                     Q(
-#                         medium__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         city__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         place__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         center__center_name__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         center__center_id__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         gender__iexact=word
-#                     )
-#                     |
-#                     Q(
-#                         phone_no__icontains=word
-#                     )
-#                     |
-#                     Q(
-#                         result__iexact=word
-#                     )
-#                     |
-#                     Q(
-#                         division__icontains=word
-#                     )
-#                 )
-
-#         # =====================================================
-#         # FINAL QUERYSET
-#         # =====================================================
-
-#         return queryset.order_by("-id")
-
-
-from django.db.models import Q
-from rest_framework import viewsets, filters
-from django_filters.rest_framework import DjangoFilterBackend
-
-
-# class StudentViewSet(viewsets.ModelViewSet):
-
-#     queryset = Student.objects.select_related("center").all()
-
-#     serializer_class = StudentSerializer
-
-#     pagination_class = StandardResultsSetPagination
-
-#     filter_backends = [
-#         DjangoFilterBackend,
-#         filters.SearchFilter,
-#     ]
-
-#     filterset_fields = [
-#         "session",
-#         "student_class",
-#     ]
-
-#     search_fields = [
-#         "student_name",
-#         "student_id",
-#         "roll_no",
-#         "enroll_no",
-#         "father_husband_name",
-#         "student_class",
-#         "session",
-#         "medium",
-#         "city",
-#         "place",
-#         "center__center_name",
-#     ]
-
-#     # =========================================================
-#     # GET QUERYSET
-#     # =========================================================
-
-#     def get_queryset(self):
-
-#         # -----------------------------------------------------
-#         # SWAGGER
-#         # -----------------------------------------------------
-
-#         if getattr(self, "swagger_fake_view", False):
-#             return Student.objects.none()
-
-#         # -----------------------------------------------------
-#         # USER
-#         # -----------------------------------------------------
-
-#         user = self.request.user
-
-#         if not user.is_authenticated:
-#             return Student.objects.none()
-
-#         # -----------------------------------------------------
-#         # BASE QUERYSET
-#         # -----------------------------------------------------
-
-#         queryset = (
-#             Student.objects
-#             .select_related("center")
-#             .all()
-#         )
-
-#         # =====================================================
-#         # STAFF RESTRICTION
-#         # =====================================================
-
-#         if getattr(user, "role", None) == "staff":
-
-#             center = getattr(user, "center", None)
-
-#             if not center:
-#                 return Student.objects.none()
-
-#             queryset = queryset.filter(
-#                 center=center
-#             )
-
-#         # =====================================================
-#         # QUERY PARAMETERS
-#         # =====================================================
-
-#         session = (
-#             self.request.query_params
-#             .get("session")
-#         )
-
-#         student_class = (
-#             self.request.query_params
-#             .get("student_class")
-#         )
-
-#         center_id = (
-#             self.request.query_params
-#             .get("center_id")
-#         )
-
-#         search = (
-#             self.request.query_params
-#             .get("search")
-#         )
-
-#         student_id = (
-#             self.request.query_params
-#             .get("student_id")
-#         )
-
-#         # =====================================================
-#         # EXACT STUDENT ID
-#         # =====================================================
-
-#         if student_id:
-
-#             queryset = queryset.filter(
-#                 student_id__iexact=student_id.strip()
-#             )
-
-#         # =====================================================
-#         # NORMALIZE SEARCH
-#         # =====================================================
-
-#         search = search.strip() if search else ""
-
-#         if (
-#             student_class
-#             and student_class != "ALL"
-#         ):
-
-#             normalized_space = (
-#                 student_class
-#                 .replace("_", " ")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             normalized_underscore = (
-#                 student_class
-#                 .replace(" ", "_")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             queryset = queryset.filter(
-#                 Q(
-#                     student_class__iexact=
-#                     normalized_space
-#                 )
-#                 |
-#                 Q(
-#                     student_class__iexact=
-#                     normalized_underscore
-#                 )
-#             )
-
-#         # =====================================================
-#         # CENTER FILTER
-#         # =====================================================
-
-#         if (
-#             center_id
-#             and center_id != "ALL"
-#         ):
-
-#             queryset = queryset.filter(
-#                 center__center_id=center_id
-#             )
-
-       
-#         if search:
-
-#             words = search.split()
-
-#             session_words = []
-
-#             for word in words:
-
-#                 clean_word = word.strip()
-
-#                 if clean_word.isdigit():
-
-#                     # Session is normally a 4 digit year.
-#                     if len(clean_word) == 4:
-
-#                         session_words.append(
-#                             clean_word
-#                         )
-
-#             # =================================================
-#             # SESSION PRIORITY
-#             # =================================================
-
-#             if session_words:
-
-#                 search_session = session_words[0]
-
-#                 queryset = queryset.filter(
-#                     session__iexact=search_session
-#                 )
-
-#             else:
-
-#                 pass
-
-#             # =================================================
-#             # GLOBAL WORD SEARCH
-#             # =================================================
-
-#             for word in words:
-
-#                 word = word.strip()
-
-#                 if not word:
-#                     continue
-
-
-#                 if (
-#                     word.isdigit()
-#                     and len(word) == 4
-#                 ):
-#                     continue
-
-#                 # ---------------------------------------------
-#                 # EVERY WORD MUST MATCH SOME FIELD
-#                 # ---------------------------------------------
-
-#                 queryset = queryset.filter(
-
-#                     Q(
-#                         student_id__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         enroll_no__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         roll_no__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         student_name__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         father_husband_name__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         student_class__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         gender__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         medium__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         city__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         place__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         center__center_name__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         center__center_id__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         phone_no__iexact=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         result__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         grand_total__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         division__icontains=word
-#                     )
-
-#                     |
-
-#                     Q(
-#                         avg_percentage__icontains=word
-#                     )
-
-#                 )
-
-    
-#         else:
-
-#             if session:
-
-#                 queryset = queryset.filter(
-#                     session=session
-#                 )
-
-#         # =====================================================
-#         # FINAL ORDER
-#         # =====================================================
-
-#         return queryset.order_by("-id")
-    
-# from django.db import transaction
-# from django.db.models import Q, Value
-# from django.db.models.functions import Replace, Upper, Trim
-
-# from rest_framework import viewsets, filters, status
-# from rest_framework.decorators import action
-# from rest_framework.response import Response
-
-# from django_filters.rest_framework import DjangoFilterBackend
-
-# # Keep your existing project-specific imports for:
-# # Student, StudentSerializer, StandardResultsSetPagination,
-# # CLASS_PROMOTION_MAP, normalize_class_name, normalize_enroll_no
-
-
-# class StudentViewSet(viewsets.ModelViewSet):
-
-#     queryset = Student.objects.select_related("center").all()
-#     serializer_class = StudentSerializer
-#     pagination_class = StandardResultsSetPagination
-
-#     filter_backends = [
-#         DjangoFilterBackend,
-#         filters.SearchFilter,
-#     ]
-
-#     filterset_fields = [
-#         "session",
-#         "student_class",
-#     ]
-
-#     search_fields = [
-#         "student_name",
-#         "student_id",
-#         "roll_no",
-#         "enroll_no",
-#         "father_husband_name",
-#         "student_class",
-#         "session",
-#         "medium",
-#         "city",
-#         "place",
-#         "center__center_name",
-#     ]
-
-#     # =====================================================
-#     # GET QUERYSET
-#     # =====================================================
-
-#     def get_queryset(self):
-
-#         # SWAGGER
-#         if getattr(self, "swagger_fake_view", False):
-#             return Student.objects.none()
-
-#         # AUTHENTICATION
-#         user = self.request.user
-
-#         if not user.is_authenticated:
-#             return Student.objects.none()
-
-#         queryset = Student.objects.select_related("center").all()
-
-#         # =====================================================
-#         # STAFF CENTER RESTRICTION
-#         # =====================================================
-
-#         if getattr(user, "role", None) == "staff":
-
-#             center = getattr(user, "center", None)
-
-#             if not center:
-#                 return Student.objects.none()
-
-#             queryset = queryset.filter(center=center)
-
-#         # =====================================================
-#         # QUERY PARAMETERS
-#         # =====================================================
-
-#         params = self.request.query_params
-
-#         session = params.get("session")
-#         student_class = params.get("student_class")
-#         center_id = params.get("center_id")
-#         search = (params.get("search") or "").strip()
-#         student_id = params.get("student_id")
-
-#         # =====================================================
-#         # EXACT STUDENT ID
-#         # =====================================================
-
-#         if student_id:
-#             queryset = queryset.filter(
-#                 student_id__iexact=student_id.strip()
-#             )
-
-#         # =====================================================
-#         # CLASS FILTER: SPACE / UNDERSCORE COMPATIBILITY
-#         # =====================================================
-
-#         if student_class and student_class.upper() != "ALL":
-
-#             normalized_class = (
-#                 student_class.replace("_", " ")
-#                 .strip()
-#                 .upper()
-#             )
-
-#             underscore_class = normalized_class.replace(" ", "_")
-
-#             queryset = queryset.filter(
-#                 Q(student_class__iexact=normalized_class)
-#                 | Q(student_class__iexact=underscore_class)
-#             )
-
-#         # =====================================================
-#         # CENTER FILTER
-#         # =====================================================
-
-#         if center_id and center_id.upper() != "ALL":
-#             queryset = queryset.filter(
-#                 center__center_id=center_id
-#             )
-
-#         # =====================================================
-#         # SESSION + GLOBAL SEARCH
-#         # =====================================================
-
-#         if search:
-
-#             words = search.split()
-
-#             # Four-digit years are treated as session searches.
-#             session_words = [
-#                 word for word in words
-#                 if word.isdigit() and len(word) == 4
-#             ]
-
-#             if session_words:
-#                 queryset = queryset.filter(
-#                     session__iexact=session_words[0]
-#                 )
-
-#             # Every remaining word must match at least one field.
-#             for word in words:
-
-#                 word = word.strip()
-
-#                 if not word:
-#                     continue
-
-#                 if word.isdigit() and len(word) == 4:
-#                     continue
-
-#                 queryset = queryset.filter(
-#                     Q(student_id__iexact=word)
-#                     | Q(enroll_no__iexact=word)
-#                     | Q(roll_no__iexact=word)
-#                     | Q(student_name__icontains=word)
-#                     | Q(father_husband_name__icontains=word)
-#                     | Q(student_class__icontains=word)
-#                     | Q(gender__icontains=word)
-#                     | Q(medium__icontains=word)
-#                     | Q(city__icontains=word)
-#                     | Q(place__icontains=word)
-#                     | Q(center__center_name__icontains=word)
-#                     | Q(center__center_id__icontains=word)
-#                     | Q(phone_no__icontains=word)
-#                     | Q(result__icontains=word)
-#                     | Q(division__icontains=word)
-#                     | Q(grand_total__icontains=word)
-#                     | Q(avg_percentage__icontains=word)
-#                 )
-
-#         elif session:
-#             queryset = queryset.filter(session=session)
-
-#         # =====================================================
-#         # MARKS FILTER: ADMIN RESULT DETAIL ONLY
-#         #
-#         # Activate with:
-#         # ?marks_entered_only=true
-#         #
-#         # IBTIDAI: paper 1 required
-#         # SANVIYA: papers 1 and 2 required
-#         # ALIYA: papers 1, 2, 3 and 4 required
-#         # =====================================================
-
-#         marks_entered_only = (
-#             params.get("marks_entered_only", "")
-#             .strip()
-#             .lower()
-#             == "true"
-#         )
-
-#         if marks_entered_only:
-
-#             # Normalize class names stored with spaces or underscores.
-#             queryset = queryset.annotate(
-#                 normalized_student_class=Trim(
-#                     Replace(
-#                         Upper("student_class"),
-#                         Value("_"),
-#                         Value(" "),
-#                     )
-#                 )
-#             )
-
-#             queryset = queryset.filter(
-#                 # IBTIDAI: one required paper
-#                 (
-#                     Q(
-#                         normalized_student_class__in=[
-#                             "IBTIDAI SAAL AWWAL",
-#                             "IBTIDAI SAAL DOAM",
-#                         ]
-#                     )
-#                     & Q(paper1__isnull=False)
-#                 )
-
-#                 |
-
-#                 # SANVIYA: two required papers
-#                 (
-#                     Q(
-#                         normalized_student_class__in=[
-#                             "SANVIYA SAAL AWWAL",
-#                             "SANVIYA SAAL DOAM",
-#                         ]
-#                     )
-#                     & Q(paper1__isnull=False)
-#                     & Q(paper2__isnull=False)
-#                 )
-
-#                 |
-
-#                 # ALIYA: four required papers
-#                 (
-#                     Q(
-#                         normalized_student_class__in=[
-#                             "ALIYA SAAL AWWAL",
-#                             "ALIYA SAAL DOAM",
-#                         ]
-#                     )
-#                     & Q(paper1__isnull=False)
-#                     & Q(paper2__isnull=False)
-#                     & Q(paper3__isnull=False)
-#                     & Q(paper4__isnull=False)
-#                 )
-#             )
-            
-            
-
-#         # =====================================================
-#         # FINAL ORDER
-#         # =====================================================
-
-#         return queryset.order_by("-id")
-
-
-from django.db import transaction
-from django.db.models import Q, Value, Case, When, IntegerField
-from django.db.models.functions import Replace, Upper, Trim
-
-from rest_framework import viewsets, filters, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-
-from django_filters.rest_framework import DjangoFilterBackend
-
-# Keep your existing project-specific imports for:
-# Student, StudentSerializer, StandardResultsSetPagination,
-# CLASS_PROMOTION_MAP, normalize_class_name, normalize_enroll_no
+from django.db.models import (
+    Q,
+    Case,
+    When,
+    Value,
+    IntegerField,
+)
+from django.db.models.functions import (
+    Trim,
+    Replace,
+    Upper,
+)
+
+from rest_framework import viewsets
+
+from .models import Student
+from .serializers import StudentSerializer
+from .pagination import StandardResultsSetPagination
 
 
 class StudentViewSet(viewsets.ModelViewSet):
@@ -2470,29 +175,8 @@ class StudentViewSet(viewsets.ModelViewSet):
     serializer_class = StudentSerializer
     pagination_class = StandardResultsSetPagination
 
-    filter_backends = [
-        DjangoFilterBackend,
-        filters.SearchFilter,
-    ]
-
-    filterset_fields = [
-        "session",
-        "student_class",
-    ]
-
-    search_fields = [
-        "student_name",
-        "student_id",
-        "roll_no",
-        "enroll_no",
-        "father_husband_name",
-        "student_class",
-        "session",
-        "medium",
-        "city",
-        "place",
-        "center__center_name",
-    ]
+    # All filtering and searching are handled manually below.
+    filter_backends = []
 
     # =====================================================
     # GET QUERYSET
@@ -2538,16 +222,32 @@ class StudentViewSet(viewsets.ModelViewSet):
         student_id = (params.get("student_id") or "").strip()
 
         # =====================================================
-        # EXACT STUDENT ID
+        # EXACT STUDENT ID FILTER
         # =====================================================
 
         if student_id:
+
             queryset = queryset.filter(
                 student_id__iexact=student_id
             )
 
         # =====================================================
-        # CLASS FILTER: SPACE / UNDERSCORE COMPATIBILITY
+        # NORMALIZE CLASS
+        # SPACE / UNDERSCORE COMPATIBILITY
+        # =====================================================
+
+        queryset = queryset.annotate(
+            normalized_student_class=Trim(
+                Replace(
+                    Upper("student_class"),
+                    Value("_"),
+                    Value(" "),
+                )
+            )
+        )
+
+        # =====================================================
+        # CLASS FILTER
         # =====================================================
 
         if student_class and student_class.upper() != "ALL":
@@ -2558,15 +258,7 @@ class StudentViewSet(viewsets.ModelViewSet):
                 .upper()
             )
 
-            queryset = queryset.annotate(
-                normalized_student_class=Trim(
-                    Replace(
-                        Upper("student_class"),
-                        Value("_"),
-                        Value(" "),
-                    )
-                )
-            ).filter(
+            queryset = queryset.filter(
                 normalized_student_class=normalized_class
             )
 
@@ -2575,12 +267,23 @@ class StudentViewSet(viewsets.ModelViewSet):
         # =====================================================
 
         if center_id and center_id.upper() != "ALL":
+
             queryset = queryset.filter(
-                center__center_id=center_id
+                center__center_id__iexact=center_id
             )
 
         # =====================================================
-        # SESSION + GLOBAL SEARCH
+        # SESSION FILTER
+        # =====================================================
+
+        if session:
+
+            queryset = queryset.filter(
+                session__iexact=session
+            )
+
+        # =====================================================
+        # GLOBAL SEARCH
         # =====================================================
 
         if search:
@@ -2594,6 +297,7 @@ class StudentViewSet(viewsets.ModelViewSet):
             ]
 
             if session_words:
+
                 queryset = queryset.filter(
                     session__iexact=session_words[0]
                 )
@@ -2629,71 +333,32 @@ class StudentViewSet(viewsets.ModelViewSet):
                     | Q(avg_percentage__icontains=word)
                 )
 
-        elif session:
-            queryset = queryset.filter(session=session)
-
         # =====================================================
-        # MARKS FILTER: OPTIONAL
+        # MARKS FILTER
         #
         # Activate with:
         # ?marks_entered_only=true
         #
-        # IBTIDAI: paper 1 required
-        # SANVIYA: papers 1 and 2 required
-        # ALIYA: papers 1, 2, 3 and 4 required
+        # Show student if ANY ONE paper has marks >= 1.
+        #
+        # P1 >= 1 OR P2 >= 1 OR P3 >= 1 OR P4 >= 1
+        #
+        # Applies to ALL classes.
         # =====================================================
 
         marks_entered_only = (
             params.get("marks_entered_only", "")
             .strip()
-            .lower()
-            == "true"
+            .lower() == "true"
         )
 
         if marks_entered_only:
 
-            queryset = queryset.annotate(
-                normalized_student_class=Trim(
-                    Replace(
-                        Upper("student_class"),
-                        Value("_"),
-                        Value(" "),
-                    )
-                )
-            ).filter(
-                (
-                    Q(
-                        normalized_student_class__in=[
-                            "IBTIDAI SAAL AWWAL",
-                            "IBTIDAI SAAL DOAM",
-                        ]
-                    )
-                    & Q(paper1__isnull=False)
-                )
-                |
-                (
-                    Q(
-                        normalized_student_class__in=[
-                            "SANVIYA SAAL AWWAL",
-                            "SANVIYA SAAL DOAM",
-                        ]
-                    )
-                    & Q(paper1__isnull=False)
-                    & Q(paper2__isnull=False)
-                )
-                |
-                (
-                    Q(
-                        normalized_student_class__in=[
-                            "ALIYA SAAL AWWAL",
-                            "ALIYA SAAL DOAM",
-                        ]
-                    )
-                    & Q(paper1__isnull=False)
-                    & Q(paper2__isnull=False)
-                    & Q(paper3__isnull=False)
-                    & Q(paper4__isnull=False)
-                )
+            queryset = queryset.filter(
+                Q(paper1__gte=1)
+                | Q(paper2__gte=1)
+                | Q(paper3__gte=1)
+                | Q(paper4__gte=1)
             )
 
         # =====================================================
@@ -2708,49 +373,55 @@ class StudentViewSet(viewsets.ModelViewSet):
         # =====================================================
 
         queryset = queryset.annotate(
-            normalized_student_class=Trim(
-                Replace(
-                    Upper("student_class"),
-                    Value("_"),
-                    Value(" "),
-                )
-            )
-        ).annotate(
             class_order=Case(
+
                 When(
                     normalized_student_class="IBTIDAI SAAL AWWAL",
                     then=Value(1),
                 ),
+
                 When(
                     normalized_student_class="IBTIDAI SAAL DOAM",
                     then=Value(2),
                 ),
+
                 When(
                     normalized_student_class="SANVIYA SAAL AWWAL",
                     then=Value(3),
                 ),
+
                 When(
                     normalized_student_class="SANVIYA SAAL DOAM",
                     then=Value(4),
                 ),
+
                 When(
                     normalized_student_class="ALIYA SAAL AWWAL",
                     then=Value(5),
                 ),
+
                 When(
                     normalized_student_class="ALIYA SAAL DOAM",
                     then=Value(6),
                 ),
+
                 default=Value(7),
                 output_field=IntegerField(),
             )
         )
 
-        # Classes follow the specified order.
-        # Within each class, newest student ID comes first.
-        return queryset.order_by("class_order", "-id")
+        # =====================================================
+        # FINAL ORDERING
+        #
+        # Class order: specified order above.
+        # Student order: oldest first (smallest ID first).
+        # =====================================================
 
-    
+        return queryset.order_by(
+            "class_order",
+            "id",
+        )
+
     
     
     @action(detail=True, methods=["post"])
@@ -3485,1074 +1156,333 @@ class PrintLifafa(APIView):
 
 
 class PrintMarksheet(APIView):
+
     """
-    Get a single student's published marksheet in JSON format.
+    Single, multiple and all-class marksheet printing.
+
+    Single:
+    ?mode=single&center_id=16&student_class=ALIYA SAAL AWWAL&session=2026&roll_no=123
+
+    Multiple:
+    ?mode=multiple&center_id=16&student_class=ALIYA SAAL AWWAL&session=2026
+
+    All Classes:
+    ?mode=all_classes&center_id=16&session=2026
     """
+
+    # ---------------------------------
+    # FIXED CLASS PRINTING ORDER
+    # ---------------------------------
+
+    CLASS_ORDER = [
+        "IBTIDAI SAAL AWWAL",
+        "IBTIDAI SAAL DOAM",
+        "SANVIYA SAAL AWWAL",
+        "SANVIYA SAAL DOAM",
+        "ALIYA SAAL AWWAL",
+        "ALIYA SAAL DOAM",
+    ]
+
+    # ---------------------------------
+    # NORMALIZE CLASS NAME
+    # ---------------------------------
+
+    def normalize_class(self, class_name):
+
+        return (
+            str(class_name or "")
+            .replace("_", " ")
+            .strip()
+            .upper()
+        )
+
+    # ---------------------------------
+    # GET REQUEST
+    # ---------------------------------
 
     def get(self, request):
 
-        qs = Student.objects.select_related("center").all()
-
         print("\n===== PRINT MARKSHEET DEBUG START =====")
 
-        # ---------------- PERMISSION ----------------
         user = request.user
+
+        mode = request.query_params.get(
+            "mode", "single"
+        ).strip().lower()
+
+        center_id = request.query_params.get(
+            "center_id", ""
+        ).strip()
+
+        student_class = request.query_params.get(
+            "student_class", ""
+        ).strip()
+
+        session = request.query_params.get(
+            "session", ""
+        ).strip()
+
+        roll_no = request.query_params.get(
+            "roll_no", ""
+        ).strip()
+
         print("User:", user)
         print("Role:", getattr(user, "role", None))
+        print("Mode:", mode)
+        print("Center:", center_id)
+        print("Class:", student_class)
+        print("Session:", session)
+        print("Roll:", roll_no)
 
-        if getattr(user, "role", None) not in ["admin", "staff"]:
-            qs = qs.filter(is_published=True)
-            print("Filtered: only published students")
+        # ---------------------------------
+        # VALIDATION
+        # ---------------------------------
 
-        # ---------------- QUERY PARAMS ----------------
-        roll_no = request.query_params.get("roll_no")
-        center_id = request.query_params.get("center_id")
-        student_class = request.query_params.get("student_class")
-        session = request.query_params.get("session")
+        allowed_modes = [
+            "single",
+            "multiple",
+            "all_classes"
+        ]
 
-        print("roll_no:", roll_no)
-        print("center_id:", center_id)
-        print("student_class:", student_class)
-        print("session:", session)
-
-        # ---------------- FILTERS ----------------
-        if roll_no:
-            qs = qs.filter(roll_no__iexact=roll_no.strip())
-
-        if center_id:
-            qs = qs.filter(center__center_id__iexact=center_id.strip())
-
-        if student_class:
-            qs = qs.filter(student_class__iexact=student_class.strip())
-
-        if session:
-            qs = qs.filter(session__iexact=session.strip())
-
-        print("Filtered count:", qs.count())
-
-        student = qs.first()
-
-        if not student:
-            print("Student not found")
-            print("===== PRINT MARKSHEET DEBUG END =====\n")
+        if mode not in allowed_modes:
 
             return Response(
-                {"error": "Marksheet not found or not published"},
+                {"error": "Invalid printing mode."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not center_id or not session:
+
+            return Response(
+                {
+                    "error": "Center code and session are required."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if mode in ["single", "multiple"] and not student_class:
+
+            return Response(
+                {"error": "Please select a student class."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if mode == "single" and not roll_no:
+
+            return Response(
+                {"error": "Roll number is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # ---------------------------------
+        # BASE QUERYSET
+        # ---------------------------------
+
+        qs = Student.objects.select_related(
+            "center"
+        ).all()
+
+        # ---------------------------------
+        # PERMISSIONS
+        # ---------------------------------
+
+        role = getattr(user, "role", None)
+
+        if role not in ["admin", "staff"]:
+
+            qs = qs.filter(
+                is_published=True
+            )
+
+        # ---------------------------------
+        # COMMON FILTERS
+        # ---------------------------------
+
+        qs = qs.filter(
+            center__center_id__iexact=center_id,
+            session__iexact=session
+        )
+
+        # ---------------------------------
+        # CLASS FILTER
+        # ---------------------------------
+
+        if mode in ["single", "multiple"]:
+
+            qs = qs.filter(
+                student_class__iexact=student_class
+            )
+
+        # ---------------------------------
+        # MULTIPLE / ALL CLASSES:
+        # ONLY STUDENTS WITH MARKS >= 1
+        # ---------------------------------
+
+        if mode in ["multiple", "all_classes"]:
+
+            qs = qs.filter(
+                Q(paper1__gte=1) |
+                Q(paper2__gte=1) |
+                Q(paper3__gte=1) |
+                Q(paper4__gte=1)
+            )
+
+        # ---------------------------------
+        # SINGLE PRINT
+        # ---------------------------------
+
+        if mode == "single":
+
+            student = qs.filter(
+                roll_no__iexact=roll_no
+            ).first()
+
+            if not student:
+
+                return Response(
+                    {
+                        "error": "Marksheet not found or not published."
+                    },
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            serializer = MarksheetSerializer(student)
+
+            data = serializer.data
+
+            if student.result == "Supply":
+
+                data["result"] = "Fail"
+
+            data["marks"] = self.get_marks(student)
+
+            print(
+                "Single student:",
+                student.student_name
+            )
+
+            return Response(
+                data,
+                status=status.HTTP_200_OK
+            )
+
+        # ---------------------------------
+        # MULTIPLE / ALL CLASSES
+        # ---------------------------------
+
+        class_order_map = {
+            self.normalize_class(class_name): index
+            for index, class_name in enumerate(self.CLASS_ORDER)
+        }
+
+        students = list(
+            qs.order_by("roll_no")
+        )
+
+        # ---------------------------------
+        # FIXED CLASS-WISE ORDER
+        # ---------------------------------
+
+        if mode == "all_classes":
+
+            students.sort(
+                key=lambda student: (
+                    class_order_map.get(
+                        self.normalize_class(
+                            student.student_class
+                        ),
+                        999
+                    ),
+                    str(student.roll_no or "").zfill(20)
+                )
+            )
+
+        # ---------------------------------
+        # CHECK STUDENTS
+        # ---------------------------------
+
+        if not students:
+
+            return Response(
+                {
+                    "error": "No students found with marks >= 1 for selected center, session and class."
+                    if mode == "multiple"
+                    else "No students found with marks >= 1 for selected center and session."
+                },
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        print("Student Found:", student.student_name)
-        print("Center Object:", student.center)
-        print("Center ID:", getattr(student.center, "center_id", None))
-        print("Center Name:", getattr(student.center, "center_name", None))
+        # ---------------------------------
+        # SERIALIZATION
+        # ---------------------------------
 
-        # ---------------- MARKS ARRAY ----------------
+        serializer = MarksheetSerializer(
+            students,
+            many=True
+        )
+
+        results = []
+
+        for student, student_data in zip(
+            students,
+            serializer.data
+        ):
+
+            if student.result == "Supply":
+
+                student_data["result"] = "Fail"
+
+            student_data["marks"] = self.get_marks(student)
+
+            results.append(student_data)
+
+        print("Total marksheets:", len(results))
+
+        print("===== PRINT MARKSHEET DEBUG END =====")
+
+        # ---------------------------------
+        # FINAL RESPONSE
+        # ---------------------------------
+
+        return Response(
+            {
+                "mode": mode,
+                "count": len(results),
+                "results": results
+            },
+            status=status.HTTP_200_OK
+        )
+
+    # ---------------------------------
+    # MARKS ARRAY
+    # ---------------------------------
+
+    def get_marks(self, student):
+
         marks = []
 
-        for i, paper in enumerate(
-            [student.paper1, student.paper2, student.paper3, student.paper4],
-            start=1
-        ):
+        papers = [
+            student.paper1,
+            student.paper2,
+            student.paper3,
+            student.paper4
+        ]
+
+        for i, paper in enumerate(papers, start=1):
+
             marks.append({
                 "subject": f"Paper {i}",
                 "max_marks": 100,
                 "min_marks": 40,
-                "marks": paper if paper is not None else 0,
+                "marks": paper if paper is not None else 0
             })
 
-        # ---------------- SERIALIZER ----------------
-        serializer = MarksheetSerializer(student)
-        data = serializer.data
-        
-        if student.result == "Supply":
-            data["result"] = "Fail"
+        return marks
 
-        data["marks"] = marks
 
-        data["total_words"] = (
-            num2words(student.total).title()
-            if student.total is not None
-            else "Zero"
-        )
-
-        print("Final Response:", data)
-        print("===== PRINT MARKSHEET DEBUG END =====\n")
-
-        return Response(data, status=status.HTTP_200_OK)
-
-
-
-# class PrintMarksheet(APIView):
-#     """
-#     Get one or multiple students' published marksheets.
-
-#     If roll_no is provided:
-#         Return one student's marksheet.
-
-#     If roll_no is not provided:
-#         Return all students' marksheets for the selected center.
-#     """
-
-#     def get(self, request):
-
-#         qs = Student.objects.select_related("center").all()
-
-#         user = request.user
-
-#         # ---------------- PERMISSION ----------------
-#         if getattr(user, "role", None) not in ["admin", "staff"]:
-#             qs = qs.filter(is_published=True)
-
-#         # ---------------- QUERY PARAMS ----------------
-#         roll_no = request.query_params.get("roll_no")
-#         center_id = request.query_params.get("center_id")
-#         student_class = request.query_params.get("student_class")
-#         session = request.query_params.get("session")
-
-#         # ---------------- FILTERS ----------------
-#         if roll_no:
-#             qs = qs.filter(
-#                 roll_no__iexact=roll_no.strip()
-#             )
-
-#         if center_id:
-#             qs = qs.filter(
-#                 center__center_id__iexact=center_id.strip()
-#             )
-
-#         if student_class:
-#             qs = qs.filter(
-#                 student_class__iexact=student_class.strip()
-#             )
-
-#         if session:
-#             qs = qs.filter(
-#                 session__iexact=session.strip()
-#             )
-
-#         # =====================================================
-#         # ROLL NUMBER PROVIDED → RETURN ONE STUDENT
-#         # =====================================================
-#         if roll_no:
-
-#             student = qs.first()
-
-#             if not student:
-#                 return Response(
-#                     {
-#                         "error": "Marksheet not found or not published"
-#                     },
-#                     status=status.HTTP_404_NOT_FOUND
-#                 )
-
-#             serializer = MarksheetSerializer(student)
-#             data = serializer.data
-
-#             if student.result == "Supply":
-#                 data["result"] = "Fail"
-
-#             data["marks"] = self.get_marks(student)
-
-#             return Response(
-#                 data,
-#                 status=status.HTTP_200_OK
-#             )
-
-#         # =====================================================
-#         # NO ROLL NUMBER → RETURN ALL STUDENTS
-#         # =====================================================
-
-#         students = qs.order_by("roll_no")
-
-#         if not students.exists():
-#             return Response(
-#                 {
-#                     "error": "No marksheets found"
-#                 },
-#                 status=status.HTTP_404_NOT_FOUND
-#             )
-
-#         result = []
-
-#         for student in students:
-
-#             serializer = MarksheetSerializer(student)
-#             data = serializer.data
-
-#             if student.result == "Supply":
-#                 data["result"] = "Fail"
-
-#             data["marks"] = self.get_marks(student)
-
-#             result.append(data)
-
-#         return Response(
-#             {
-#                 "count": len(result),
-#                 "marksheets": result
-#             },
-#             status=status.HTTP_200_OK
-#         )
-
-#     # ---------------------------------------------------------
-#     # MARKS ARRAY
-#     # ---------------------------------------------------------
-
-#     def get_marks(self, student):
-
-#         marks = []
-
-#         for i, paper in enumerate(
-#             [
-#                 student.paper1,
-#                 student.paper2,
-#                 student.paper3,
-#                 student.paper4
-#             ],
-#             start=1
-#         ):
-#             marks.append({
-#                 "subject": f"Paper {i}",
-#                 "max_marks": 100,
-#                 "min_marks": 40,
-#                 "marks": paper if paper is not None else 0,
-#             })
-
-#         return marks
-
-
-# class PrintMarksheet(APIView):
-#     """
-#     Print one or multiple student marksheets.
-
-#     If roll_no is provided:
-#         Return one student's marksheet.
-
-#     If roll_no is empty:
-#         Return all matching students' marksheets.
-#     """
-
-#     def get(self, request):
-
-#         qs = Student.objects.select_related("center").all()
-
-#         user = request.user
-
-#         # ---------------- PERMISSION ----------------
-#         if getattr(user, "role", None) not in ["admin", "staff"]:
-#             qs = qs.filter(is_published=True)
-
-#         # ---------------- QUERY PARAMS ----------------
-#         roll_no = request.query_params.get("roll_no")
-#         center_id = request.query_params.get("center_id")
-#         student_class = request.query_params.get("student_class")
-#         session = request.query_params.get("session")
-
-#         # ---------------- REQUIRED PARAMETERS ----------------
-
-#         if not center_id:
-#             return Response(
-#                 {"error": "Center code is required"},
-#                 status=status.HTTP_400_BAD_REQUEST
-#             )
-
-#         if not session:
-#             return Response(
-#                 {"error": "Session is required"},
-#                 status=status.HTTP_400_BAD_REQUEST
-#             )
-
-#         # ---------------- FILTERS ----------------
-
-#         qs = qs.filter(
-#             center__center_id__iexact=center_id.strip()
-#         )
-
-#         qs = qs.filter(
-#             session__iexact=session.strip()
-#         )
-
-#         # ALL means don't filter by class
-#         if student_class and student_class.strip().upper() != "ALL":
-#             qs = qs.filter(
-#                 student_class__iexact=student_class.strip()
-#             )
-
-#         # Roll number is optional
-#         if roll_no:
-#             qs = qs.filter(
-#                 roll_no__iexact=roll_no.strip()
-#             )
-
-#         qs = qs.order_by("roll_no")
-
-#         # ---------------- NO STUDENTS ----------------
-
-#         if not qs.exists():
-#             return Response(
-#                 {"error": "Marksheet not found or not published"},
-#                 status=status.HTTP_404_NOT_FOUND
-#             )
-
-#         # =====================================================
-#         # SINGLE STUDENT
-#         # =====================================================
-
-#         if roll_no:
-
-#             student = qs.first()
-
-#             serializer = MarksheetSerializer(student)
-#             data = serializer.data
-
-#             if student.result == "Supply":
-#                 data["result"] = "Fail"
-
-#             data["marks"] = self.get_marks(student)
-
-#             return Response(
-#                 {
-#                     "type": "single",
-#                     "marksheet": data
-#                 },
-#                 status=status.HTTP_200_OK
-#             )
-
-#         # =====================================================
-#         # ALL STUDENTS
-#         # =====================================================
-
-#         marksheets = []
-
-#         for student in qs:
-
-#             serializer = MarksheetSerializer(student)
-#             data = serializer.data
-
-#             if student.result == "Supply":
-#                 data["result"] = "Fail"
-
-#             data["marks"] = self.get_marks(student)
-
-#             marksheets.append(data)
-
-#         return Response(
-#             {
-#                 "type": "batch",
-#                 "count": len(marksheets),
-#                 "marksheets": marksheets
-#             },
-#             status=status.HTTP_200_OK
-#         )
-
-#     # ---------------------------------------------------------
-#     # MARKS
-#     # ---------------------------------------------------------
-
-#     def get_marks(self, student):
-
-#         marks = []
-
-#         for i, paper in enumerate(
-#             [
-#                 student.paper1,
-#                 student.paper2,
-#                 student.paper3,
-#                 student.paper4
-#             ],
-#             start=1
-#         ):
-#             marks.append({
-#                 "subject": f"Paper {i}",
-#                 "max_marks": 100,
-#                 "min_marks": 40,
-#                 "marks": paper if paper is not None else 0,
-#             })
-
-#         return marks
-
-# the above code is working correctly 
-
-
-# class PrintMarksheet(APIView):
-#     """
-#     Print one or multiple student marksheets.
-
-#     If roll_no is provided:
-#         Return one student's marksheet.
-
-#     If roll_no is empty:
-#         Return all matching students' marksheets.
-#     """
-
-#     def get(self, request):
-
-#         user = request.user
-
-#         # =====================================================
-#         # QUERY PARAMETERS
-#         # =====================================================
-
-#         roll_no = (
-#             request.query_params.get("roll_no", "")
-#             .strip()
-#         )
-
-#         center_id = (
-#             request.query_params.get("center_id", "")
-#             .strip()
-#         )
-
-#         student_class = (
-#             request.query_params.get("student_class", "")
-#             .strip()
-#         )
-
-#         session = (
-#             request.query_params.get("session", "")
-#             .strip()
-#         )
-
-#         # =====================================================
-#         # VALIDATION
-#         # =====================================================
-
-#         if not center_id:
-#             return Response(
-#                 {
-#                     "error": "Center code is required"
-#                 },
-#                 status=status.HTTP_400_BAD_REQUEST
-#             )
-
-#         if not session:
-#             return Response(
-#                 {
-#                     "error": "Session is required"
-#                 },
-#                 status=status.HTTP_400_BAD_REQUEST
-#             )
-
-#         # =====================================================
-#         # BASE QUERYSET
-#         # =====================================================
-
-#         qs = (
-#             Student.objects
-#             .select_related("center")
-#         )
-
-#         # =====================================================
-#         # PERMISSION
-#         # =====================================================
-
-#         if getattr(user, "role", None) not in [
-#             "admin",
-#             "staff"
-#         ]:
-#             qs = qs.filter(
-#                 is_published=True
-#             )
-
-#         # =====================================================
-#         # CENTER FILTER
-#         # =====================================================
-
-#         qs = qs.filter(
-#             center__center_id__iexact=center_id
-#         )
-
-#         # =====================================================
-#         # SESSION FILTER
-#         # =====================================================
-
-#         qs = qs.filter(
-#             session__iexact=session
-#         )
-
-#         # =====================================================
-#         # CLASS FILTER
-#         #
-#         # Supports both:
-#         #
-#         # ALIYA SAAL AWWAL
-#         # ALIYA_SAAL_AWWAL
-#         #
-#         # etc.
-#         # =====================================================
-
-#         if (
-#             student_class
-#             and student_class.upper() != "ALL"
-#         ):
-
-#             normalized_class = (
-#                 student_class
-#                 .replace("_", " ")
-#                 .strip()
-#             )
-
-#             underscore_class = (
-#                 normalized_class
-#                 .replace(" ", "_")
-#             )
-
-#             qs = qs.filter(
-#                 Q(
-#                     student_class__iexact=
-#                     normalized_class
-#                 )
-#                 |
-#                 Q(
-#                     student_class__iexact=
-#                     underscore_class
-#                 )
-#                 |
-#                 Q(
-#                     student_class__iexact=
-#                     student_class
-#                 )
-#             )
-
-#         # =====================================================
-#         # ROLL NUMBER
-#         # =====================================================
-
-#         if roll_no:
-
-#             qs = qs.filter(
-#                 roll_no__iexact=roll_no
-#             )
-
-#         # =====================================================
-#         # ORDER
-#         # =====================================================
-
-#         qs = qs.order_by(
-#             "roll_no",
-#             "id"
-#         )
-
-#         # =====================================================
-#         # DEBUG COUNT
-#         # =====================================================
-
-#         total_count = qs.count()
-
-#         print(
-#             "\n=========================================="
-#         )
-
-#         print(
-#             "PRINT MARKSHEET FILTER"
-#         )
-
-#         print(
-#             "CENTER:",
-#             center_id
-#         )
-
-#         print(
-#             "SESSION:",
-#             session
-#         )
-
-#         print(
-#             "CLASS:",
-#             student_class or "ALL"
-#         )
-
-#         print(
-#             "ROLL NO:",
-#             roll_no or "ALL"
-#         )
-
-#         print(
-#             "MATCHING STUDENTS:",
-#             total_count
-#         )
-
-#         print(
-#             "==========================================\n"
-#         )
-
-#         # =====================================================
-#         # NO STUDENTS
-#         # =====================================================
-
-#         if total_count == 0:
-
-#             return Response(
-#                 {
-#                     "error":
-#                     "Marksheet not found or not published",
-#                     "count": 0,
-#                     "marksheets": []
-#                 },
-#                 status=status.HTTP_404_NOT_FOUND
-#             )
-
-#         # =====================================================
-#         # SINGLE STUDENT
-#         # =====================================================
-
-#         if roll_no:
-
-#             student = qs.first()
-
-#             serializer = MarksheetSerializer(
-#                 student
-#             )
-
-#             data = serializer.data
-
-#             # -------------------------------------------------
-#             # Supply should print as Fail
-#             # -------------------------------------------------
-
-#             if student.result == "Supply":
-#                 data["result"] = "Fail"
-
-#             # -------------------------------------------------
-#             # Marks
-#             # -------------------------------------------------
-
-#             data["marks"] = self.get_marks(
-#                 student
-#             )
-
-#             return Response(
-#                 {
-#                     "type": "single",
-#                     "count": 1,
-#                     "marksheet": data
-#                 },
-#                 status=status.HTTP_200_OK
-#             )
-
-#         # =====================================================
-#         # ALL STUDENTS
-#         # =====================================================
-
-#         marksheets = []
-
-#         for student in qs:
-
-#             serializer = MarksheetSerializer(
-#                 student
-#             )
-
-#             data = serializer.data
-
-#             # -------------------------------------------------
-#             # Supply -> Fail
-#             # -------------------------------------------------
-
-#             if student.result == "Supply":
-#                 data["result"] = "Fail"
-
-#             # -------------------------------------------------
-#             # Marks
-#             # -------------------------------------------------
-
-#             data["marks"] = self.get_marks(
-#                 student
-#             )
-
-#             marksheets.append(data)
-
-#         # =====================================================
-#         # FINAL RESPONSE
-#         # =====================================================
-
-#         return Response(
-#             {
-#                 "type": "batch",
-#                 "count": len(marksheets),
-#                 "marksheets": marksheets
-#             },
-#             status=status.HTTP_200_OK
-#         )
-
-#     # =========================================================
-#     # MARKS
-#     # =========================================================
-
-#     def get_marks(self, student):
-
-#         marks = []
-
-#         papers = [
-#             student.paper1,
-#             student.paper2,
-#             student.paper3,
-#             student.paper4
-#         ]
-
-#         for i, paper in enumerate(
-#             papers,
-#             start=1
-#         ):
-
-#             marks.append(
-#                 {
-#                     "subject":
-#                         f"Paper {i}",
-
-#                     "max_marks":
-#                         100,
-
-#                     "min_marks":
-#                         40,
-
-#                     "marks":
-#                         paper
-#                         if paper is not None
-#                         else 0,
-#                 }
-#             )
-
-#         return marks
-
-
-# class MeritList(APIView):
-#     serializer_class = MeritListSerializer
-#     pagination_class = MeritPagination
-
-    
-#     def get(self, request):
-
-#         session = request.query_params.get("session")
-#         student_class = request.query_params.get("student_class")
-#         search = request.query_params.get("search", "").strip()
-
-#         # ================= BASE QUERYSET =================
-#         current_students = Student.objects.select_related("center").all()
-
-#         # ================= SESSION FILTER =================
-#         if session and not search:
-#             current_year = session.strip()
-
-#             current_students = current_students.filter(
-#                 session=current_year
-#             )
-
-#         else:
-#             current_year = str(datetime.now().year)
-
-#         previous_year = str(int(current_year) - 1)
-
-#         # ================= CLASS FILTER =================
-#         if student_class and student_class != "ALL":
-#             normalized_class = student_class.replace("_", " ")
-
-#             current_students = current_students.filter(
-#                 Q(student_class=student_class) |
-#                 Q(student_class=normalized_class)
-#             )
-
-#         # ================= GLOBAL SEARCH =================
-#         if search:
-#             words = search.split()
-
-#             for word in words:
-#                 current_students = current_students.filter(
-#                     Q(student_id__iexact=word) |
-#                     Q(enroll_no__iexact=word) |
-#                     Q(roll_no__iexact=word) |
-#                     Q(student_name__icontains=word) |
-#                     Q(student_class__icontains=word) |
-#                     Q(father_husband_name__icontains=word) |
-#                     Q(gender__icontains=word) |
-#                     Q(medium__icontains=word) |
-#                     Q(city__icontains=word) |
-#                     Q(place__icontains=word) |
-#                     Q(session__iexact=word) |
-#                     Q(center__center_name__icontains=word) |
-#                     Q(center__center_id__icontains=word) |
-#                     Q(phone_no__icontains=word)
-#                 )
-
-#         if not current_students.exists():
-#             paginator = self.pagination_class()
-#             page = paginator.paginate_queryset([], request, view=self)
-#             return paginator.get_paginated_response([])
-
-#         student_ids = current_students.values_list("student_id", flat=True)
-
-#         # 🔹 Step 2: Fetch both sessions for those students
-#         qs = Student.objects.select_related("center").filter(
-#             student_id__in=student_ids,
-#             session__in=[previous_year, current_year]
-#         )
-
-#         results_map = {}
-
-#         # 🔹 Step 3: Combine marks
-#         for s in qs:
-#             key = s.student_id
-
-#             if key not in results_map:
-#                 results_map[key] = {
-#                     "roll_no": s.roll_no,
-#                     "enroll_no": s.enroll_no,
-#                     "center_id": s.center.center_id if s.center else "",
-#                     "student_name": s.student_name,
-#                     "previous": 0,
-#                     "current": 0,
-#                 }
-
-#             total = sum([
-#                 s.paper1 or 0,
-#                 s.paper2 or 0,
-#                 s.paper3 or 0,
-#                 s.paper4 or 0,
-#             ])
-
-#             if str(s.session) == previous_year:
-#                 results_map[key]["previous"] += total
-
-#             if str(s.session) == current_year:
-#                 results_map[key]["current"] += total
-
-#         # 🔹 Step 4: Final list
-#         results = []
-
-#         for data in results_map.values():
-#             data["two_year_total"] = data["previous"] + data["current"]
-#             results.append(data)
-
-#         # 🔹 Sort
-#         results.sort(key=lambda x: x["two_year_total"], reverse=True)
-
-#         # 🔹 Ranking
-#         last_score = None
-#         rank = 0
-
-#         for index, item in enumerate(results, start=1):
-#             if item["two_year_total"] != last_score:
-#                 rank = index
-#                 last_score = item["two_year_total"]
-
-#             item["rank"] = rank
-
-#         # 🔹 Pagination
-#         paginator = self.pagination_class()
-#         page = paginator.paginate_queryset(results, request, view=self)
-
-#         if page is not None:
-#             serializer = self.serializer_class(page, many=True)
-#             return paginator.get_paginated_response(serializer.data)
-
-#         serializer = self.serializer_class(results, many=True)
-#         return Response(serializer.data)
-
-
-# class MeritList(APIView):
-#     serializer_class = MeritListSerializer
-#     pagination_class = MeritPagination
-
-#     def get(self, request):
-
-#         session = request.query_params.get("session")
-#         student_class = request.query_params.get("student_class")
-#         search = request.query_params.get("search", "").strip()
-
-#         # ================= BASE QUERYSET =================
-#         current_students = Student.objects.select_related("center").all()
-
-#         # ================= SESSION FILTER =================
-#         if session:
-#             current_year = session.strip()
-#         else:
-#             current_year = str(datetime.now().year)
-
-#         previous_year = str(int(current_year) - 1)
-
-#         # ================= CLASS FILTER =================
-#         if student_class and student_class != "ALL":
-#             normalized_class = student_class.replace("_", " ")
-
-#             current_students = current_students.filter(
-#                 Q(student_class=student_class) |
-#                 Q(student_class=normalized_class)
-#             )
-
-#         # ================= GLOBAL SEARCH =================
-#         if search:
-#             words = search.split()
-
-#             for word in words:
-#                 current_students = current_students.filter(
-#                     Q(student_id__iexact=word) |
-#                     Q(enroll_no__iexact=word) |
-#                     Q(roll_no__iexact=word) |
-#                     Q(student_name__icontains=word) |
-#                     Q(student_class__icontains=word) |
-#                     Q(father_husband_name__icontains=word) |
-#                     Q(gender__icontains=word) |
-#                     Q(medium__icontains=word) |
-#                     Q(city__icontains=word) |
-#                     Q(place__icontains=word) |
-#                     Q(session__iexact=word) |
-#                     Q(center__center_name__icontains=word) |
-#                     Q(center__center_id__icontains=word) |
-#                     Q(phone_no__icontains=word)
-#                 )
-
-#         # ================= NO STUDENTS =================
-#         if not current_students.exists():
-#             paginator = self.pagination_class()
-#             page = paginator.paginate_queryset([], request, view=self)
-#             return paginator.get_paginated_response([])
-
-#         # ================= STUDENT IDS =================
-#         student_ids = current_students.values_list(
-#             "student_id",
-#             flat=True
-#         )
-
-#         # ================= FETCH BOTH YEARS =================
-#         qs = Student.objects.select_related("center").filter(
-#             student_id__in=student_ids,
-#             session__in=[previous_year, current_year]
-#         )
-
-#         results_map = {}
-
-#         # ================= COMBINE MARKS =================
-#         for s in qs:
-
-#             key = s.student_id
-
-#             if key not in results_map:
-#                 results_map[key] = {
-#                     # Student Detail fields
-#                     "id": s.id,
-#                     "student_id": s.student_id,
-#                     "roll_no": s.roll_no,
-#                     "enroll_no": s.enroll_no,
-#                     "student_name": s.student_name,
-#                     "gender": s.gender,
-#                     "father_husband_name": s.father_husband_name,
-#                     "student_class": s.student_class,
-#                     "session": s.session,
-#                     "medium": s.medium,
-#                     "phone_no": s.phone_no,
-#                     "center_id": (
-#                         s.center.center_id
-#                         if s.center
-#                         else ""
-#                     ),
-#                     "center_name": (
-#                         s.center.center_name
-#                         if s.center
-#                         else ""
-#                     ),
-#                     "city": s.city,
-
-#                     # Merit fields
-#                     "previous": 0,
-#                     "current": 0,
-#                 }
-
-#             total = sum([
-#                 s.paper1 or 0,
-#                 s.paper2 or 0,
-#                 s.paper3 or 0,
-#                 s.paper4 or 0,
-#             ])
-
-#             if str(s.session) == previous_year:
-#                 results_map[key]["previous"] += total
-
-#             if str(s.session) == current_year:
-#                 results_map[key]["current"] += total
-
-#                 # Use current-year student information
-#                 results_map[key].update({
-#                     "id": s.id,
-#                     "student_id": s.student_id,
-#                     "roll_no": s.roll_no,
-#                     "enroll_no": s.enroll_no,
-#                     "student_name": s.student_name,
-#                     "gender": s.gender,
-#                     "father_husband_name": s.father_husband_name,
-#                     "student_class": s.student_class,
-#                     "session": s.session,
-#                     "medium": s.medium,
-#                     "phone_no": s.phone_no,
-#                     "center_id": (
-#                         s.center.center_id
-#                         if s.center
-#                         else ""
-#                     ),
-#                     "center_name": (
-#                         s.center.center_name
-#                         if s.center
-#                         else ""
-#                     ),
-#                     "city": s.city,
-#                 })
-
-#         # ================= FINAL LIST =================
-#         results = []
-
-#         for data in results_map.values():
-
-#             data["two_year_total"] = (
-#                 data["previous"] +
-#                 data["current"]
-#             )
-
-#             results.append(data)
-
-#         # ================= SORT =================
-#         results.sort(
-#             key=lambda x: x["two_year_total"],
-#             reverse=True
-#         )
-
-#         # ================= RANKING =================
-#         last_score = None
-#         rank = 0
-
-#         for index, item in enumerate(results, start=1):
-
-#             if item["two_year_total"] != last_score:
-#                 rank = index
-#                 last_score = item["two_year_total"]
-
-#             item["rank"] = rank
-
-#         # ================= PAGINATION =================
-#         paginator = self.pagination_class()
-
-#         page = paginator.paginate_queryset(
-#             results,
-#             request,
-#             view=self
-#         )
-
-#         if page is not None:
-
-#             serializer = self.serializer_class(
-#                 page,
-#                 many=True
-#             )
-
-#             return paginator.get_paginated_response(
-#                 serializer.data
-#             )
-
-#         serializer = self.serializer_class(
-#             results,
-#             many=True
-#         )
-
-#         return Response(serializer.data)
 
 class MeritList(APIView):
+
     serializer_class = MeritListSerializer
     pagination_class = MeritPagination
 
@@ -4586,51 +1516,63 @@ class MeritList(APIView):
         else:
             current_year = str(datetime.now().year)
 
-        previous_year = str(
-            int(current_year) - 1
-        )
+        try:
+            previous_year = str(int(current_year) - 1)
+        except ValueError:
+            return Response(
+                {"detail": "Invalid session."},
+                status=400
+            )
+
+        # =====================================================
+        # CLASS ORDER
+        # =====================================================
+
+        class_order = {
+            "IBTIDAI SAAL AWWAL": 1,
+            "IBTIDAI SAAL DOAM": 2,
+            "SANVIYA SAAL AWWAL": 3,
+            "SANVIYA SAAL DOAM": 4,
+            "ALIYA SAAL AWWAL": 5,
+            "ALIYA SAAL DOAM": 6,
+        }
 
         # =====================================================
         # BASE QUERYSET
-        #
-        # IMPORTANT:
-        # Filter the candidate students by CURRENT SESSION
-        # immediately.
+        # CURRENT SESSION STUDENTS ONLY
         # =====================================================
 
         current_students = (
             Student.objects
             .select_related("center")
-            .filter(
-                session=current_year
+            .filter(session=current_year)
+            .annotate(
+                normalized_student_class=Trim(
+                    Replace(
+                        Upper("student_class"),
+                        Value("_"),
+                        Value(" "),
+                    )
+                )
             )
         )
 
         # =====================================================
         # CLASS FILTER
+        # SPACE / UNDERSCORE COMPATIBILITY
         # =====================================================
 
-        if (
-            student_class
-            and student_class.upper() != "ALL"
-        ):
+        if student_class and student_class.upper() != "ALL":
 
             normalized_class = (
                 student_class
                 .replace("_", " ")
                 .strip()
+                .upper()
             )
 
             current_students = current_students.filter(
-                Q(
-                    student_class__iexact=
-                    student_class
-                )
-                |
-                Q(
-                    student_class__iexact=
-                    normalized_class
-                )
+                normalized_student_class=normalized_class
             )
 
         # =====================================================
@@ -4645,61 +1587,20 @@ class MeritList(APIView):
 
                 current_students = current_students.filter(
 
-                    Q(
-                        student_id__iexact=word
-                    )
-                    |
-                    Q(
-                        enroll_no__iexact=word
-                    )
-                    |
-                    Q(
-                        roll_no__iexact=word
-                    )
-                    |
-                    Q(
-                        student_name__icontains=word
-                    )
-                    |
-                    Q(
-                        student_class__icontains=word
-                    )
-                    |
-                    Q(
-                        father_husband_name__icontains=word
-                    )
-                    |
-                    Q(
-                        gender__icontains=word
-                    )
-                    |
-                    Q(
-                        medium__icontains=word
-                    )
-                    |
-                    Q(
-                        city__icontains=word
-                    )
-                    |
-                    Q(
-                        place__icontains=word
-                    )
-                    |
-                    Q(
-                        session__iexact=word
-                    )
-                    |
-                    Q(
-                        center__center_name__icontains=word
-                    )
-                    |
-                    Q(
-                        center__center_id__icontains=word
-                    )
-                    |
-                    Q(
-                        phone_no__icontains=word
-                    )
+                    Q(student_id__iexact=word)
+                    | Q(enroll_no__iexact=word)
+                    | Q(roll_no__iexact=word)
+                    | Q(student_name__icontains=word)
+                    | Q(student_class__icontains=word)
+                    | Q(father_husband_name__icontains=word)
+                    | Q(gender__icontains=word)
+                    | Q(medium__icontains=word)
+                    | Q(city__icontains=word)
+                    | Q(place__icontains=word)
+                    | Q(session__iexact=word)
+                    | Q(center__center_name__icontains=word)
+                    | Q(center__center_id__icontains=word)
+                    | Q(phone_no__icontains=word)
                 )
 
         # =====================================================
@@ -4716,15 +1617,10 @@ class MeritList(APIView):
                 view=self
             )
 
-            return paginator.get_paginated_response(
-                []
-            )
+            return paginator.get_paginated_response([])
 
         # =====================================================
         # CURRENT STUDENT IDS
-        #
-        # These IDs now belong ONLY to the selected session
-        # and selected class/search.
         # =====================================================
 
         student_ids = list(
@@ -4770,67 +1666,64 @@ class MeritList(APIView):
 
             if key not in results_map:
 
+                normalized_class = (
+                    str(student.student_class or "")
+                    .replace("_", " ")
+                    .strip()
+                    .upper()
+                )
+
                 results_map[key] = {
 
-                    # Student Detail fields
+                    "id": student.id,
 
-                    "id":
-                        student.id,
+                    "student_id": student.student_id,
 
-                    "student_id":
-                        student.student_id,
+                    "roll_no": student.roll_no,
 
-                    "roll_no":
-                        student.roll_no,
+                    "enroll_no": student.enroll_no,
 
-                    "enroll_no":
-                        student.enroll_no,
+                    "student_name": student.student_name,
 
-                    "student_name":
-                        student.student_name,
-
-                    "gender":
-                        student.gender,
+                    "gender": student.gender,
 
                     "father_husband_name":
                         student.father_husband_name,
 
-                    "student_class":
-                        student.student_class,
+                    "student_class": student.student_class,
 
-                    "session":
-                        current_year,
+                    "session": current_year,
 
-                    "medium":
-                        student.medium,
+                    "medium": student.medium,
 
-                    "phone_no":
-                        student.phone_no,
+                    "phone_no": student.phone_no,
 
-                    "center_id":
-                        (
-                            student.center.center_id
-                            if student.center
-                            else ""
-                        ),
+                    "center_id": (
+                        student.center.center_id
+                        if student.center else ""
+                    ),
 
-                    "center_name":
-                        (
-                            student.center.center_name
-                            if student.center
-                            else ""
-                        ),
+                    "center_name": (
+                        student.center.center_name
+                        if student.center else ""
+                    ),
 
-                    "city":
-                        student.city,
+                    "city": student.city,
 
                     # Merit fields
+                    "previous": 0,
 
-                    "previous":
-                        0,
+                    "current": 0,
 
-                    "current":
-                        0,
+                    "two_year_total": 0,
+
+                    "rank": 0,
+
+                    # Internal class ordering
+                    "_class_order": class_order.get(
+                        normalized_class,
+                        7
+                    ),
                 }
 
             # -------------------------------------------------
@@ -4860,62 +1753,44 @@ class MeritList(APIView):
 
                 results_map[key]["current"] += total
 
-                # ---------------------------------------------
-                # Always use CURRENT YEAR student information
-                # for the displayed student details.
-                # ---------------------------------------------
-
+                # Always use current-year student information.
                 results_map[key].update({
 
-                    "id":
-                        student.id,
+                    "id": student.id,
 
-                    "student_id":
-                        student.student_id,
+                    "student_id": student.student_id,
 
-                    "roll_no":
-                        student.roll_no,
+                    "roll_no": student.roll_no,
 
-                    "enroll_no":
-                        student.enroll_no,
+                    "enroll_no": student.enroll_no,
 
-                    "student_name":
-                        student.student_name,
+                    "student_name": student.student_name,
 
-                    "gender":
-                        student.gender,
+                    "gender": student.gender,
 
                     "father_husband_name":
                         student.father_husband_name,
 
-                    "student_class":
-                        student.student_class,
+                    "student_class": student.student_class,
 
-                    "session":
-                        student.session,
+                    "session": student.session,
 
-                    "medium":
-                        student.medium,
+                    "medium": student.medium,
 
-                    "phone_no":
-                        student.phone_no,
+                    "phone_no": student.phone_no,
 
-                    "center_id":
-                        (
-                            student.center.center_id
-                            if student.center
-                            else ""
-                        ),
+                    "center_id": (
+                        student.center.center_id
+                        if student.center else ""
+                    ),
 
-                    "center_name":
-                        (
-                            student.center.center_name
-                            if student.center
-                            else ""
-                        ),
+                    "center_name": (
+                        student.center.center_name
+                        if student.center else ""
+                    ),
 
-                    "city":
-                        student.city,
+                    "city": student.city,
+
                 })
 
         # =====================================================
@@ -4927,53 +1802,127 @@ class MeritList(APIView):
         for data in results_map.values():
 
             data["two_year_total"] = (
-                data["previous"]
-                +
-                data["current"]
+                data["previous"] + data["current"]
+            )
+
+            # Normalize class ordering using current class.
+            normalized_class = (
+                str(data["student_class"] or "")
+                .replace("_", " ")
+                .strip()
+                .upper()
+            )
+
+            data["_class_order"] = class_order.get(
+                normalized_class,
+                7
             )
 
             results.append(data)
 
         # =====================================================
-        # SORT BY TWO YEAR TOTAL
+        # CLASS-WISE SORTING
+        #
+        # First: class order
+        # Second: two-year total (highest first)
+        # Third: student name
         # =====================================================
 
         results.sort(
-            key=lambda item:
-                item["two_year_total"],
-            reverse=True
+            key=lambda item: (
+                item["_class_order"],
+                -item["two_year_total"],
+                str(item["student_name"] or "").lower(),
+            )
         )
 
         # =====================================================
-        # RANKING
+        # CLASS-WISE RANKING
+        #
+        # Ranking restarts for every class.
         #
         # Example:
+        #
+        # IBTIDAI AWWAL:
         # 800 -> Rank 1
         # 800 -> Rank 1
         # 750 -> Rank 3
+        #
+        # IBTIDAI DOAM:
+        # 900 -> Rank 1
+        # 850 -> Rank 2
         # =====================================================
 
+        previous_class = None
         last_score = None
         rank = 0
 
-        for index, item in enumerate(
-            results,
-            start=1
-        ):
+        for index, item in enumerate(results):
 
-            if (
-                last_score is None
-                or item["two_year_total"]
-                != last_score
-            ):
+            current_class_order = item["_class_order"]
+            current_score = item["two_year_total"]
 
-                rank = index
+            # Reset ranking when class changes.
+            if current_class_order != previous_class:
 
-                last_score = (
-                    item["two_year_total"]
-                )
+                rank = 1
+                last_score = current_score
+                previous_class = current_class_order
+
+            else:
+
+                if current_score != last_score:
+
+                    rank = (
+                        index
+                        - next(
+                            (
+                                i for i in range(index - 1, -1, -1)
+                                if results[i]["_class_order"]
+                                != current_class_order
+                            ),
+                            index - 1
+                        )
+                    )
+
+                    # Competition ranking within the class.
+                    same_class_start = index
+
+                    while (
+                        same_class_start > 0
+                        and results[same_class_start - 1]["_class_order"]
+                        == current_class_order
+                    ):
+                        same_class_start -= 1
+
+                    rank = index - same_class_start + 1
+
+                    # Find the first position with this score.
+                    for previous_index in range(
+                        same_class_start,
+                        index
+                    ):
+                        if (
+                            results[previous_index]["two_year_total"]
+                            == current_score
+                        ):
+                            rank = (
+                                previous_index
+                                - same_class_start
+                                + 1
+                            )
+                            break
+
+                    last_score = current_score
 
             item["rank"] = rank
+
+        # =====================================================
+        # REMOVE INTERNAL FIELD
+        # =====================================================
+
+        for item in results:
+            item.pop("_class_order", None)
 
         # =====================================================
         # PAGINATION
@@ -5007,6 +1956,4 @@ class MeritList(APIView):
             many=True
         )
 
-        return Response(
-            serializer.data
-        )
+        return Response(serializer.data)
