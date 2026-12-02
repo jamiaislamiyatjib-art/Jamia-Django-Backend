@@ -169,13 +169,267 @@ from .serializers import StudentSerializer
 from .pagination import StandardResultsSetPagination
 
 
+# class StudentViewSet(viewsets.ModelViewSet):
+
+#     queryset = Student.objects.select_related("center").all()
+#     serializer_class = StudentSerializer
+#     pagination_class = StandardResultsSetPagination
+
+#     # All filtering and searching are handled manually below.
+#     filter_backends = []
+
+#     # =====================================================
+#     # GET QUERYSET
+#     # =====================================================
+
+#     def get_queryset(self):
+
+#         # SWAGGER
+#         if getattr(self, "swagger_fake_view", False):
+#             return Student.objects.none()
+
+#         # AUTHENTICATION
+#         user = self.request.user
+
+#         if not user.is_authenticated:
+#             return Student.objects.none()
+
+#         queryset = Student.objects.select_related("center").all()
+
+#         # =====================================================
+#         # STAFF CENTER RESTRICTION
+#         # =====================================================
+
+#         if getattr(user, "role", None) == "staff":
+
+#             center = getattr(user, "center", None)
+
+#             if not center:
+#                 return Student.objects.none()
+
+#             queryset = queryset.filter(center=center)
+
+#         # =====================================================
+#         # QUERY PARAMETERS
+#         # =====================================================
+
+#         params = self.request.query_params
+
+#         session = (params.get("session") or "").strip()
+#         student_class = (params.get("student_class") or "").strip()
+#         center_id = (params.get("center_id") or "").strip()
+#         search = (params.get("search") or "").strip()
+#         student_id = (params.get("student_id") or "").strip()
+
+#         # =====================================================
+#         # EXACT STUDENT ID FILTER
+#         # =====================================================
+
+#         if student_id:
+
+#             queryset = queryset.filter(
+#                 student_id__iexact=student_id
+#             )
+
+#         # =====================================================
+#         # NORMALIZE CLASS
+#         # SPACE / UNDERSCORE COMPATIBILITY
+#         # =====================================================
+
+#         queryset = queryset.annotate(
+#             normalized_student_class=Trim(
+#                 Replace(
+#                     Upper("student_class"),
+#                     Value("_"),
+#                     Value(" "),
+#                 )
+#             )
+#         )
+
+#         # =====================================================
+#         # CLASS FILTER
+#         # =====================================================
+
+#         if student_class and student_class.upper() != "ALL":
+
+#             normalized_class = (
+#                 student_class.replace("_", " ")
+#                 .strip()
+#                 .upper()
+#             )
+
+#             queryset = queryset.filter(
+#                 normalized_student_class=normalized_class
+#             )
+
+#         # =====================================================
+#         # CENTER FILTER
+#         # =====================================================
+
+#         if center_id and center_id.upper() != "ALL":
+
+#             queryset = queryset.filter(
+#                 center__center_id__iexact=center_id
+#             )
+
+#         # =====================================================
+#         # SESSION FILTER
+#         # =====================================================
+
+#         if session:
+
+#             queryset = queryset.filter(
+#                 session__iexact=session
+#             )
+
+#         # =====================================================
+#         # GLOBAL SEARCH
+#         # =====================================================
+
+#         if search:
+
+#             words = search.split()
+
+#             # Four-digit years are treated as session searches.
+#             session_words = [
+#                 word for word in words
+#                 if word.isdigit() and len(word) == 4
+#             ]
+
+#             if session_words:
+
+#                 queryset = queryset.filter(
+#                     session__iexact=session_words[0]
+#                 )
+
+#             # Every remaining word must match at least one field.
+#             for word in words:
+
+#                 word = word.strip()
+
+#                 if not word:
+#                     continue
+
+#                 if word.isdigit() and len(word) == 4:
+#                     continue
+
+#                 queryset = queryset.filter(
+#                     Q(student_id__iexact=word)
+#                     | Q(enroll_no__iexact=word)
+#                     | Q(roll_no__iexact=word)
+#                     | Q(student_name__icontains=word)
+#                     | Q(father_husband_name__icontains=word)
+#                     | Q(student_class__icontains=word)
+#                     | Q(gender__icontains=word)
+#                     | Q(medium__icontains=word)
+#                     | Q(city__icontains=word)
+#                     | Q(place__icontains=word)
+#                     | Q(center__center_name__icontains=word)
+#                     | Q(center__center_id__icontains=word)
+#                     | Q(phone_no__icontains=word)
+#                     | Q(result__icontains=word)
+#                     | Q(division__icontains=word)
+#                     | Q(grand_total__icontains=word)
+#                     | Q(avg_percentage__icontains=word)
+#                 )
+
+#         # =====================================================
+#         # MARKS FILTER
+#         #
+#         # Activate with:
+#         # ?marks_entered_only=true
+#         #
+#         # Show student if ANY ONE paper has marks >= 1.
+#         #
+#         # P1 >= 1 OR P2 >= 1 OR P3 >= 1 OR P4 >= 1
+#         #
+#         # Applies to ALL classes.
+#         # =====================================================
+
+#         marks_entered_only = (
+#             params.get("marks_entered_only", "")
+#             .strip()
+#             .lower() == "true"
+#         )
+
+#         if marks_entered_only:
+
+#             queryset = queryset.filter(
+#                 Q(paper1__gte=1)
+#                 | Q(paper2__gte=1)
+#                 | Q(paper3__gte=1)
+#                 | Q(paper4__gte=1)
+#             )
+
+#         # =====================================================
+#         # CUSTOM CLASS ORDER
+#         #
+#         # 1. IBTIDAI SAAL AWWAL
+#         # 2. IBTIDAI SAAL DOAM
+#         # 3. SANVIYA SAAL AWWAL
+#         # 4. SANVIYA SAAL DOAM
+#         # 5. ALIYA SAAL AWWAL
+#         # 6. ALIYA SAAL DOAM
+#         # =====================================================
+
+#         queryset = queryset.annotate(
+#             class_order=Case(
+
+#                 When(
+#                     normalized_student_class="IBTIDAI SAAL AWWAL",
+#                     then=Value(1),
+#                 ),
+
+#                 When(
+#                     normalized_student_class="IBTIDAI SAAL DOAM",
+#                     then=Value(2),
+#                 ),
+
+#                 When(
+#                     normalized_student_class="SANVIYA SAAL AWWAL",
+#                     then=Value(3),
+#                 ),
+
+#                 When(
+#                     normalized_student_class="SANVIYA SAAL DOAM",
+#                     then=Value(4),
+#                 ),
+
+#                 When(
+#                     normalized_student_class="ALIYA SAAL AWWAL",
+#                     then=Value(5),
+#                 ),
+
+#                 When(
+#                     normalized_student_class="ALIYA SAAL DOAM",
+#                     then=Value(6),
+#                 ),
+
+#                 default=Value(7),
+#                 output_field=IntegerField(),
+#             )
+#         )
+
+#         # =====================================================
+#         # FINAL ORDERING
+#         #
+#         # Class order: specified order above.
+#         # Student order: oldest first (smallest ID first).
+#         # =====================================================
+
+#         return queryset.order_by(
+#             "class_order",
+#             "id",
+#         )
+
+
 class StudentViewSet(viewsets.ModelViewSet):
 
     queryset = Student.objects.select_related("center").all()
     serializer_class = StudentSerializer
     pagination_class = StandardResultsSetPagination
 
-    # All filtering and searching are handled manually below.
+    # All filtering and searching are handled manually.
     filter_backends = []
 
     # =====================================================
@@ -184,11 +438,17 @@ class StudentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
 
+        # -------------------------------------------------
         # SWAGGER
+        # -------------------------------------------------
+
         if getattr(self, "swagger_fake_view", False):
             return Student.objects.none()
 
+        # -------------------------------------------------
         # AUTHENTICATION
+        # -------------------------------------------------
+
         user = self.request.user
 
         if not user.is_authenticated:
@@ -253,7 +513,8 @@ class StudentViewSet(viewsets.ModelViewSet):
         if student_class and student_class.upper() != "ALL":
 
             normalized_class = (
-                student_class.replace("_", " ")
+                student_class
+                .replace("_", " ")
                 .strip()
                 .upper()
             )
@@ -273,28 +534,52 @@ class StudentViewSet(viewsets.ModelViewSet):
             )
 
         # =====================================================
-        # SESSION FILTER
-        # =====================================================
-
-        if session:
-
-            queryset = queryset.filter(
-                session__iexact=session
-            )
-
-        # =====================================================
         # GLOBAL SEARCH
+        #
+        # IMPORTANT:
+        #
+        # If search exists, DO NOT apply the normal session
+        # filter. This makes search GLOBAL across all sessions.
+        #
+        # Example:
+        #
+        # session=2026
+        # search=Ahmed
+        #
+        # Result:
+        # Ahmed 2024
+        # Ahmed 2025
+        # Ahmed 2026
+        # Ahmed 2027
+        #
+        # However, if the search itself contains a 4-digit
+        # year, that year is treated as an explicit session
+        # search.
         # =====================================================
 
         if search:
 
             words = search.split()
 
-            # Four-digit years are treated as session searches.
+            # -------------------------------------------------
+            # Detect explicit session/year in search
+            # -------------------------------------------------
+
             session_words = [
-                word for word in words
+                word
+                for word in words
                 if word.isdigit() and len(word) == 4
             ]
+
+            # -------------------------------------------------
+            # If user searches a year, use that year.
+            #
+            # Example:
+            # search = "Ahmed 2025"
+            #
+            # Result:
+            # Ahmed from session 2025
+            # -------------------------------------------------
 
             if session_words:
 
@@ -302,7 +587,10 @@ class StudentViewSet(viewsets.ModelViewSet):
                     session__iexact=session_words[0]
                 )
 
-            # Every remaining word must match at least one field.
+            # -------------------------------------------------
+            # Search every remaining word
+            # -------------------------------------------------
+
             for word in words:
 
                 word = word.strip()
@@ -310,6 +598,8 @@ class StudentViewSet(viewsets.ModelViewSet):
                 if not word:
                     continue
 
+                # Skip explicit year because it was already
+                # handled above.
                 if word.isdigit() and len(word) == 4:
                     continue
 
@@ -333,6 +623,21 @@ class StudentViewSet(viewsets.ModelViewSet):
                     | Q(avg_percentage__icontains=word)
                 )
 
+        else:
+
+            # =================================================
+            # NORMAL SESSION FILTER
+            #
+            # Only apply the selected session when there is
+            # NO global search.
+            # =================================================
+
+            if session:
+
+                queryset = queryset.filter(
+                    session__iexact=session
+                )
+
         # =====================================================
         # MARKS FILTER
         #
@@ -340,10 +645,6 @@ class StudentViewSet(viewsets.ModelViewSet):
         # ?marks_entered_only=true
         #
         # Show student if ANY ONE paper has marks >= 1.
-        #
-        # P1 >= 1 OR P2 >= 1 OR P3 >= 1 OR P4 >= 1
-        #
-        # Applies to ALL classes.
         # =====================================================
 
         marks_entered_only = (
@@ -412,9 +713,6 @@ class StudentViewSet(viewsets.ModelViewSet):
 
         # =====================================================
         # FINAL ORDERING
-        #
-        # Class order: specified order above.
-        # Student order: oldest first (smallest ID first).
         # =====================================================
 
         return queryset.order_by(
